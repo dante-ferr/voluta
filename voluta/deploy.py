@@ -9,6 +9,7 @@ import subprocess
 import sys
 import time
 
+import brave_profile
 from cli import ROOT, atomic_write, host_layer_path, layer_path, migrate_directory, resolve, read
 
 CONFIGS = ('hypr', 'waybar', 'kitty', 'rofi', 'wallust', 'fastfetch', 'swaync', 'music', 'session-menu', 'walltag', 'wlogout', 'xdg-desktop-portal', 'gsimplecal')
@@ -282,6 +283,19 @@ def theme_only_consumer_status(spec, config, *, feature_enabled=False):
     return report
 
 
+def brave_report(features, config):
+    """Read-only Brave status; None when the browser feature is off."""
+    if not features.get('browser'):
+        return None
+    data = locations()[1].parent
+    prismwing = Path(os.environ.get('PRISMWING_PROJECT_DIR', Path.home() / 'Code/projects/prismwing')) / 'extension'
+    report = brave_profile.profile_report(
+        brave_profile.user_data_directory(config) / 'Default',
+        data / 'voluta/gallery', prismwing if prismwing.is_dir() else None)
+    report['policy'] = brave_profile.policy_status(ROOT)
+    return report
+
+
 def doctor_report(settings, host, config=None):
     config = config or locations()[0]
     missing = missing_packages(settings) if shutil.which('pacman') else []
@@ -309,9 +323,13 @@ def doctor_report(settings, host, config=None):
                 notes.insert(0, f'walltag is missing; run make deps (cargo install --path {source}).')
         else:
             notes.insert(0, 'walltag is missing; run make deps (pacman repo from deps/walltag.conf).')
+    brave = brave_report(features, config)
+    if brave and brave['policy'] == 'differs':
+        notes.append('Brave managed policy differs from brave/policies/voluta.json; rerun make brave-policy.')
     return {
         'host': host,
         'settings_valid': True,
+        'brave': brave,
         'missing_packages': missing,
         'wallust_v4': wallust is not None,
         'walltag': walltag is not None,
@@ -362,6 +380,19 @@ def format_doctor_report(report):
             lines.append(f"    CSS injector    {state}")
         if item.get('note') and item['status'] != 'ready':
             lines.append(f"    note            {item['note']}")
+    brave = report.get('brave')
+    if brave:
+        lines.extend(['', 'Brave (read-only profile check)'])
+        if not brave['found']:
+            lines.append(f"  profile           not found ({brave['profile']}); start Brave once")
+        for check in brave['checks']:
+            mark = {True: 'ok', False: 'TODO', None: 'optional'}[check['ok']]
+            lines.append(f"  {check['name']:<17} {mark}")
+            if check['ok'] is not True and check['note']:
+                lines.append(f"    {check['note']}")
+        policy = {'applied': 'applied', 'absent': 'not installed (optional: make brave-policy)',
+                  'differs': 'differs from checkout (make brave-policy)'}[brave['policy']]
+        lines.append(f"  managed policy    {policy}")
     notes = [note for note in report.get('notes', []) if note]
     if notes:
         lines.extend(['', 'Notes'])

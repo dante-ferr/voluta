@@ -264,6 +264,17 @@ hl.window_rule({
 
 
 
+-- Brave Picture-in-Picture floats above tiled windows, without a frame.
+hl.window_rule({
+    name = "brave-picture-in-picture",
+    match = { class = "^(brave-browser)$", title = "^(Picture in picture|Picture-in-Picture)$" },
+    float = true,
+    pin = true,
+    size = "480 270",
+    border_size = 0,
+    no_shadow = true,
+})
+
 -- Float, center, and resize volume control (pavucontrol) and network connection editor (nm-connection-editor)
 hl.window_rule({
     name = "waybar-volume-menu",

@@ -38,8 +38,16 @@ Do this once per Brave profile on each host:
 4. Turn off **Ultra dark theme** (labeled **Darker theme** in some releases).
    That mode replaces palette lightness and can brighten a dark custom background.
 
-Vertical tabs can stay enabled. Native tab-group accents remain Brave's; choose
-neutral group colors if you want them quieter next to the Wallust chrome.
+Vertical tabs are the supported layout: the sidebar shares the toolbar's
+Wallust background, Gallery is sized for the narrower page beside it, and the
+dedicated profile below starts with them on. Native tab-group accents remain
+Brave's (the bright bars beside grouped tabs); choose neutral group colors if you
+want them quieter next to the Wallust chrome.
+
+![Voluta Gallery in Brave with vertical tabs](../assets/brave/gallery-vertical-tabs.png)
+
+Run `make doctor` to see which of these steps are still open. Its Brave section
+reads the profile's `Preferences` file without writing to it.
 
 ## Prismwing (website favicons)
 
@@ -102,6 +110,29 @@ data.
 Geometry, motion, permissions, and verification limits live in
 [Architectural surfaces and Gallery](surfaces.md).
 
+## Voluta Brave launcher (optional)
+
+`make brave-launcher` adds a **Voluta Brave** entry to the app selector. It opens
+a separate profile (`~/.local/share/voluta/brave-profile`) with Gallery and
+Prismwing already loaded, so there is no Developer-mode clicking. A new profile is
+seeded with the GTK theme and vertical tabs. It is a fresh profile: no sign-ins or
+sync. `--load-extension` only applies when a browser process starts, which is why
+it does not reuse your running Brave. Set `VOLUTA_BRAVE_PROFILE` to move it.
+
+## Managed policy (optional, needs sudo)
+
+`make brave-policy` installs `/etc/brave/policies/managed/voluta.json`, which
+turns off Brave Rewards, Wallet, VPN and Leo so their toolbar buttons and New Tab
+widgets disappear. Brave then shows "managed by your organization", and the file
+applies to every profile on the host. Remove it with
+`python3 tools/setup-brave.py policy --remove`. Host policy belongs in your
+companion repository; this file is only the portable default, and nothing installs
+it automatically. Verify it at `brave://policy`.
+
+## Window rules
+
+Hyprland floats and pins Brave's Picture-in-Picture window without a border.
+
 ## Checklist after install
 
 | Done by | Action |
@@ -114,6 +145,7 @@ Geometry, motion, permissions, and verification limits live in
 | You | **Load unpacked** Prismwing `extension/` |
 | You | **Load unpacked** `~/.local/share/voluta/gallery` and confirm New Tab |
 | You | Reload website tabs once after Prismwing loads |
+| Optional | `make brave-launcher`; `make brave-policy` |
 | Optional | Neutral native tab-group colors; Gallery artwork and shortcuts |
 
 ## Why these steps stay manual

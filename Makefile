@@ -1,7 +1,7 @@
 ROOT := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
 VOLUTA := $(ROOT)/bin/voluta
 
-.PHONY: help init dry-run install update deps doctor apply browser karere vesktop theme docs-serve
+.PHONY: help init dry-run install update deps doctor apply browser brave-policy brave-launcher karere vesktop theme docs-serve
 
 help:
 	@printf '%s\n' \
@@ -13,6 +13,8 @@ help:
 		'make doctor      Check the installation' \
 		'make apply       Activate enabled integrations' \
 		'make browser     Enable Brave/Prismwing/Gallery publishing' \
+		'make brave-policy    Optional: hide Brave Rewards, Wallet, VPN and Leo (sudo)' \
+		'make brave-launcher  Optional: Voluta Brave entry with extensions preloaded' \
 		'make karere      Install karere-custom-css for WhatsApp Web palette injection' \
 		'make vesktop     Deploy, theme, and enable Vesktop transparency' \
 		'make theme       Refresh Wallust consumers' \
@@ -46,7 +48,14 @@ browser:
 		'Published. In Brave: set theme to GTK, disable Ultra/Darker theme,' \
 		'then Load unpacked:' \
 		'  Prismwing  ~/Code/projects/prismwing/extension' \
-		'  Gallery    ~/.local/share/voluta/gallery'
+		'  Gallery    ~/.local/share/voluta/gallery' \
+		'Check progress with: make doctor'
+
+brave-policy:
+	@python3 $(ROOT)/tools/setup-brave.py policy
+
+brave-launcher:
+	@python3 $(ROOT)/tools/setup-brave.py launcher
 
 karere:
 	$(VOLUTA) feature enable karere

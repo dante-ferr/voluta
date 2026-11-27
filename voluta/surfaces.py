@@ -264,6 +264,16 @@ def checkout_root(manifest, data):
     return ROOT
 
 
+def voluta_mark_svg(root, color):
+    """The twin-volute logo painted in one palette color, or None when absent."""
+    source = root / 'wallust/assets/patera.svg'
+    if not source.is_file():
+        return None
+    paint = hex_color(color)
+    svg = re.sub(r'\bfill="[^"]*"', f'fill="{paint}"', source.read_text())
+    return re.sub(r'\bstroke="[^"]*"', f'stroke="{paint}"', svg)
+
+
 def publish_voluta_mark(assets, root, palette):
     """Rasterize the twin-volute logo for the app selector and other brand slots."""
     source = root / 'wallust/assets/patera.svg'
@@ -441,6 +451,9 @@ def publish(config=None, data=None, directory=None, host=None, root=ROOT):
               'muted': hex_color(mix(.58)), 'line': hex_color(mix(.23)), 'raised': hex_color(mix(.05))}
     packet = {'colors': colors, 'wallpaper': wallpaper, 'wallpaperVersion': wallpaper_version}
     packet['version'] = hashlib.sha256(json.dumps(packet, sort_keys=True).encode()).hexdigest()[:16]
+    mark = voluta_mark_svg(root, palette['1'])
+    if mark:
+        write_changed(generated / 'voluta-mark.svg', mark)
     write_changed(generated / 'palette.css', ':root {\n' + ''.join(f'  --{key}: {value};\n' for key, value in colors.items()) + '}\n')
     # Publish the descriptor last, after its referenced artwork has been written.
     write_changed(generated / 'palette.json', json.dumps(packet, indent=2) + '\n')

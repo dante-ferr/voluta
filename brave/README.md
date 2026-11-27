@@ -29,6 +29,9 @@ Inputs use subtly raised surfaces. Brave stays opaque. Text,
 borders, hover and selection colors follow the same Wallust palette. Brave
 retains some styling for active vertical tabs and its native group accents.
 Websites and the New Tab wallpaper keep their own appearance.
+With square corners (`brave://settings/appearance`, rounded corners off) Brave draws
+the toolbar's bottom edge from an unnamed GTK node, so the palette border is applied
+to every `.chromium` node; the vertical-tab edge itself is drawn by Brave.
 
 The themes import the previous GTK theme and scope color overrides to
 Chromium's `.chromium` widgets. Selected tab titles are sampled from `label`,
@@ -86,3 +89,11 @@ See [Brave with Prismwing and Gallery](../docs/voluta/integrations/brave.md) for
 the manual load steps, and
 [Architectural surfaces and Gallery](../docs/voluta/integrations/surfaces.md)
 for geometry, storage ownership and verification limits.
+
+## Launcher and policy
+
+`launch.sh` starts a dedicated profile with Gallery and Prismwing preloaded, and
+`policies/voluta.json` is the opt-in managed policy installed by
+`tools/setup-brave.py`. `voluta/brave_profile.py` holds the read-only profile
+checks used by `voluta doctor`; it never writes Brave's `Preferences`. See the
+[user guide](../docs/voluta/integrations/brave.md).
