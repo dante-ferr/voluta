@@ -11,6 +11,11 @@
 @define-color imperium_border mix(@imperium_bg, @imperium_fg, 0.25);
 
 .chromium { color: @imperium_fg; }
+/* Brave's flat (square-cornered) layout draws the toolbar's bottom edge from the
+ * border color of an unnamed GTK node. Left alone it is a near-invisible gray
+ * next to the visible vertical-tab edge, so give every node the palette border;
+ * the specific rules below still override it. */
+.chromium, .chromium * { border-color: @imperium_border; }
 window.background.chromium, .background.chromium,
 headerbar.header-bar.titlebar.chromium:not(:backdrop), menubar.chromium:not(:backdrop),
 menu.chromium, popover.background.chromium {
