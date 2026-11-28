@@ -55,7 +55,7 @@ bind("SUPER + E", hl.dsp.exec_cmd(settings.apps.file_manager or "dolphin"))
 bind("SUPER + B", hl.dsp.exec_cmd(settings.apps.browser or "gtk-launch firefox"))
 bind("SUPER + W", hl.dsp.exec_cmd("walltag"))
 bind("SUPER + D", hl.dsp.exec_cmd(home .. "/.config/rofi/launch-dashboard.sh"))
-bind("SUPER + SHIFT + Return", hl.dsp.exec_cmd(home .. "/.config/rofi/launch-dashboard.sh"))
+bind("SUPER + SHIFT + Return", hl.dsp.exec_cmd("kitty --class floating-terminal"))
 -- Launcher menu.
 bind("SUPER + CTRL + Return", hl.dsp.exec_cmd(UserScripts .. "/command_deck.sh"))
 bind("SUPER + I", hl.dsp.exec_cmd(UserScripts .. "/system_hud.sh"))
@@ -244,6 +244,15 @@ hl.window_rule({
     name = "suppress-maximize-events",
     match = { class = ".*" },
     suppress_event = "maximize",
+})
+
+-- Super+Shift+Return: small-medium floating terminal, centered.
+hl.window_rule({
+    name = "floating-terminal",
+    match = { class = "^(floating-terminal)$" },
+    float = true,
+    size = "900 560",
+    center = true,
 })
 
 hl.window_rule({
