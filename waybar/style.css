@@ -302,7 +302,7 @@ box.modules-right {
     color: @accent12;
     font-size: 13px;
     /* Wifi glyph is wider than its advance; leave room so it is not clipped. */
-    padding-right: 5px;
+    padding-right: 7px;
 }
 
 #network:hover {
