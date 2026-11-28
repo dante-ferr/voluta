@@ -171,7 +171,7 @@
     },
     "tray": {
         "icon-size": 13,
-        "spacing": 8
+        "spacing": 4
     },
     "temperature": {
         "critical-threshold": 80,
