@@ -14,7 +14,7 @@ The repo owns the visual keys in `../dolphinrc`, the global view defaults in
 in `live.cpp`. Both hosts use the same files. The existing desktop-only Qt RHI
 workaround is selected by `dolphin_rhi` in the private host settings.
 
-After pulling, press **Super+Alt+R**, or apply just Dolphin:
+After pulling, press **Super+R**, or apply just Dolphin:
 
 ```bash
 voluta feature enable dolphin

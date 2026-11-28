@@ -83,7 +83,7 @@ class DeploymentTests(unittest.TestCase):
             deployed = self.home / '.config' / name
             self.assertTrue(deployed.is_symlink(), name)
             self.assertTrue((deployed / 'toggle.sh').is_file(), name)
-        self.assertIn('SUPER + ALT + R', (original / 'UserConfigs/UserKeybinds.lua').read_text())
+        self.assertIn('SUPER + R', (original / 'UserConfigs/UserKeybinds.lua').read_text())
         self.run_cli('update', '--skip-deps')
         self.assertEqual(settings_path.read_bytes(), before)
         self.run_cli('feature', 'enable', 'dolphin')
@@ -153,7 +153,7 @@ class DeploymentTests(unittest.TestCase):
                     deploy.install(self.home / '.config/voluta', 'public-test-host')
         self.assertIn('package failed', str(caught.exception))
         keybinds = self.home / '.config/hypr/UserConfigs/UserKeybinds.lua'
-        self.assertIn('SUPER + ALT + R', keybinds.read_text())
+        self.assertIn('SUPER + R', keybinds.read_text())
         self.assertTrue((self.home / '.config/music/salon.qml').is_file())
         self.assertTrue((self.home / '.config/session-menu/panel.qml').is_file())
 

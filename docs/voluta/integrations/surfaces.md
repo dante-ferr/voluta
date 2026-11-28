@@ -55,7 +55,7 @@ original PNG and its transparency.
 Rofi reads the filtered copy on the next launch without
 processing the image or refreshing a menu that is already open.
 After replacing `wallust/assets/big-angel-box.png` in the source checkout,
-press Super+Alt+R to deploy just that image and regenerate the filtered copy
+press Super+R to deploy just that image and regenerate the filtered copy
 with the current palette. Wallpaper changes use the deployed source.
 The publisher also scales `big-angel-box.svg` for the shared theme. It centers
 the filtered PNG on a transparent 1152×1024 canvas while preserving its aspect
@@ -75,7 +75,7 @@ The launcher checks that `quickshell --version` succeeds before handing off
 the frame. A broken Quickshell binary keeps the static Rofi artwork. If effects
 are missing, run that check in a terminal: a Qt symbol lookup error requires
 repairing or rebuilding Quickshell against the installed Qt libraries;
-Super+Alt+R cannot repair a binary/library mismatch.
+Super+R cannot repair a binary/library mismatch.
 The Wallust colors drift diagonally behind Rofi. The publisher derives a mask
 from the PNG's enclosed transparent opening, so the effect reaches the inner
 edge of the ornament. The boxes remain above the effects on the Top layer.
@@ -180,7 +180,7 @@ Both leave the outer silhouette clear.
 Malformed/open cutouts produce no glass rather than painting outside the frame.
 
 Wallpaper publication regenerates both frames before reloading consumers.
-`Super+Alt+R` syncs the recorded checkout when it is newer or a deployed file
+`Super+R` syncs the recorded checkout when it is newer or a deployed file
 is missing. That deploy publishes both source PNGs and the shared SVG templates,
 including the clear `launcher-vignette.svg`, once. The key filters them again
 only when that publish did not run. The old `--refresh-selector` publisher

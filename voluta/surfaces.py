@@ -335,7 +335,7 @@ def refresh_frames():
         palette['bg'] = preferred_background(palette, config / 'voluta')
         root = checkout_root(manifest, data)
         assets = config / 'wallust/assets/generated'
-        # Pull + Super+Alt+R must republish the clear screen veil and other SVG
+        # Pull + Super+R must republish the clear screen veil and other SVG
         # templates, not only the filtered angel-frame PNGs.
         publish_core_svgs(assets, root, palette)
         for relative, publisher in ((SELECTOR_FRAME, publish_selector_frame),

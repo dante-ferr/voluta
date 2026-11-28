@@ -196,7 +196,7 @@ uncommitted source changes or auto-pull. `voluta update` copies the checkout
 into the deployment when that checkout is newer or a deployed file is missing,
 then installs packages and reloads the live session. An unchanged checkout
 leaves the deployed tree and the published theme in place.
-Super+Alt+R does that copy without package installation. The deploy publishes
+Super+R does that copy without package installation. The deploy publishes
 frames once. The key filters them again only when that publish did not run.
 It reloads Hyprland after the palette and frames are on disk, and it reloads
 Hyprland, Waybar, SwayNC, and the top glow when their files changed. The top

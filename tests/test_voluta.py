@@ -181,17 +181,17 @@ class SettingsTests(unittest.TestCase):
             "version": 1,
             "keybindings": {
                 "SUPER + F1": "nwg-displays-apply -p Horizontal",
-                "SUPER + ALT + R": False,
+                "SUPER + R": False,
             },
         }))
         migrated = cli.migrate_directory(alone)
         self.assertEqual(len(migrated), 1)
         text = (alone / "settings.toml").read_text()
         self.assertIn('"SUPER + F1"', text)
-        self.assertIn('"SUPER + ALT + R"', text)
+        self.assertIn('"SUPER + R"', text)
         data = cli.read(alone / "settings.toml")
         self.assertEqual(data["keybindings"]["SUPER + F1"], "nwg-displays-apply -p Horizontal")
-        self.assertIs(data["keybindings"]["SUPER + ALT + R"], False)
+        self.assertIs(data["keybindings"]["SUPER + R"], False)
 
     def test_lua_roundtrip_and_no_injection(self):
         payload = 'br"; error("injected") --\nç\\'

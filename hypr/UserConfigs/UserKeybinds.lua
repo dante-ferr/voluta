@@ -97,8 +97,8 @@ bind("ALT + SHIFT + Tab", hl.dsp.window.cycle_next({ prev = true }))
 bind("ALT + code:23", hl.dsp.window.cycle_next())
 bind("ALT + SHIFT + code:23", hl.dsp.window.cycle_next({ prev = true }))
 
--- 3. System Actions & Session Refresh (Super + Alt + R)
-bind("SUPER + ALT + R", hl.dsp.exec_cmd(scriptsDir .. "/Refresh.sh"))
+-- 3. System Actions & Session Refresh (Super + R)
+bind("SUPER + R", hl.dsp.exec_cmd(scriptsDir .. "/Refresh.sh"))
 if settings.enabled("rice_switch") then
     bind("SUPER + SHIFT + R", hl.dsp.exec_cmd(riceSelect))
 end
