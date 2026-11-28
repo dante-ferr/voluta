@@ -301,7 +301,10 @@ box.modules-right {
 #network {
     color: @accent12;
     font-size: 13px;
-    /* Wifi glyph is wider than its advance; leave room so it is not clipped. */
+    /* Bluetooth is symmetric. The wifi glyph overshoots its advance to the
+       right, so it takes more padding on the right to look centred.
+       Group separation comes from the neighbouring modules' padding. */
+    padding-left: 2px;
     padding-right: 7px;
 }
 
@@ -319,13 +322,14 @@ box.modules-right {
 #bluetooth {
     color: @accent13;
     font-size: 13px;
-    padding-left: 1px;
+    padding-left: 5px;
+    padding-right: 5px;
     border-left: none;
 }
 
 #bluetooth:hover {
-    background-color: @plate-hover-bg;
-    color: @hover-text;
+    background-color: #161622;
+    color: #FFFFFF;
 }
 
 #bluetooth.connected {
@@ -340,6 +344,7 @@ box.modules-right {
 /* PulseAudio (Icon Only) — right outer edge of the status plate, facing the medallion. */
 #pulseaudio {
     margin-right: 0px;
+    padding-left: 15px; /* group gap after bluetooth */
     color: @accent14;
     font-size: 13px;
     padding-right: 11px;
@@ -355,6 +360,7 @@ box.modules-right {
 #temperature {
     color: @accent11;
     font-size: 13px;
+    padding-right: 18px; /* group gap before wifi */
 }
 
 #temperature.critical {
