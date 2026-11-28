@@ -77,9 +77,9 @@
     background-repeat: no-repeat;
     background-position: 6px 6px, calc(100% - 6px) calc(100% - 6px);
     background-size: 32px 32px;
-    border: 1px solid @line;
-    /* A fine illuminated edge joins the diagonal corner carvings. */
-    box-shadow: inset 0 1px 0 alpha(@color1, 0.5), 0 4px 12px @shadow;
+    /* Same edge as a window: 2px, sharp, active-border color. */
+    border: 2px solid @color1;
+    box-shadow: 0 4px 12px @shadow;
     transition: background 0.15s ease-in-out;
 }
 
@@ -440,13 +440,12 @@ scrollbar slider:hover {
 .control-center .notification-row .notification-background .notification {
     background-color: @surface-soft;
     background-image: none;
-    border-left: 3px solid @color1;
+    border: 2px solid @color1;
     padding: 8px 8px;
 }
 
 .control-center .notification-row .notification-background .notification:hover {
     background-color: @surface-raised;
-    border-left-color: @color2;
 }
 
 .widget-volume > box > label,
@@ -455,8 +454,7 @@ scrollbar slider:hover {
 }
 
 /* The selector's opposing rounded corners and stepped focus edge. */
-.widget,
-.control-center .notification-row .notification-background .notification {
+.widget {
     border-radius: 7px 0;
 }
 .widget-title,
