@@ -7,6 +7,35 @@ root=$(cd -- "$(dirname -- "$script")/../.." && pwd)
 config_dir=${XDG_CONFIG_HOME:-$HOME/.config}
 data_dir=${XDG_DATA_HOME:-$HOME/.local/share}
 
+# Open/Save dialogs have a separate provider from the default file manager.
+# Install both names because the desktop-specific file takes precedence.
+# Deploy already links this directory at the checkout. Linking a file onto
+# itself makes ln fail, aborts Dolphin setup, and the session refresh reports
+# that as a Dolphin failure on every later reload.
+link_portals() {
+    local config source dest source_real dest_real
+    mkdir -p "$config_dir/xdg-desktop-portal"
+    for config in hyprland-portals.conf portals.conf; do
+        source=$root/xdg-desktop-portal/$config
+        dest=$config_dir/xdg-desktop-portal/$config
+        if [[ ! -e $source && ! -L $source ]]; then
+            echo "Portal config missing: $source" >&2
+            return 1
+        fi
+        source_real=$(readlink -f -- "$source" || true)
+        dest_real=$(readlink -f -- "$dest" || true)
+        if [[ -n $source_real && $source_real == "$dest_real" ]]; then
+            continue
+        fi
+        ln -sfn -- "$source" "$dest"
+    done
+}
+
+if [[ -n ${VOLUTA_LINK_PORTALS_ONLY:-} ]]; then
+    link_portals
+    exit 0
+fi
+
 if [[ ! -x /usr/bin/dolphin ]]; then
     echo "Dolphin is not installed; file-manager defaults were not changed." >&2
     exit 1
@@ -16,13 +45,7 @@ mkdir -p "$config_dir" "$data_dir/dbus-1/services"
 # Update only these associations, preserving the user's other app defaults.
 xdg-mime default org.kde.dolphin.desktop inode/directory
 xdg-mime default org.kde.dolphin.desktop application/x-directory
-
-# Open/Save dialogs have a separate provider from the default file manager.
-# Install both names because the desktop-specific file takes precedence.
-mkdir -p "$config_dir/xdg-desktop-portal"
-for config in hyprland-portals.conf portals.conf; do
-    ln -sfn "$root/xdg-desktop-portal/$config" "$config_dir/xdg-desktop-portal/$config"
-done
+link_portals
 
 # Both system service filenames can claim the same bus name. Override both
 # so activation consistently uses Dolphin and its live palette wrapper.

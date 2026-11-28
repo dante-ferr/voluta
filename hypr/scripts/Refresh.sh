@@ -82,6 +82,7 @@ palette_after=$(tree_fingerprint "$config_home/hypr/wallust/colors-shell.sh")
 if [[ -f $rice_root/dolphin/apply.sh && -f $dolphin_stamp && $(<"$dolphin_stamp") == "$dolphin_now" ]]; then
     dolphin_paint=$rice_root/hypr/UserScripts/paint_dolphin_theme.sh
     if [[ $palette_before != "$palette_after" && -r $dolphin_paint ]] && ! bash "$dolphin_paint"; then
+        echo "Dolphin refresh failed." >&2
         notify-send "Dolphin refresh failed" "Run voluta update in a terminal for details."
     fi
 elif [[ -f $rice_root/dolphin/apply.sh ]]; then
@@ -89,6 +90,7 @@ elif [[ -f $rice_root/dolphin/apply.sh ]]; then
         mkdir -p -- "$state_home/voluta"
         printf '%s\n' "$dolphin_now" >"$dolphin_stamp"
     else
+        echo "Dolphin refresh failed." >&2
         notify-send "Dolphin refresh failed" "Run voluta update in a terminal for details."
     fi
 fi
