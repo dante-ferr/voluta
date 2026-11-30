@@ -32,10 +32,10 @@ SLOTS = (
 )
 # Brave 158 holds 4 to 14 copies of each shade; a very different count means the
 # constants moved and the patch must not be trusted.
-EXPECTED_SITES = (2, 48)
+EXPECTED_SITES = (2, 24)
 MIN_LIGHTNESS = 0.76  # the shade is also the chip's text color on a dark fill
 MIN_CHROMA = 0.04
-STAMP_VERSION = 1
+STAMP_VERSION = 2  # 2: only real color sites are patched
 
 
 def _linear(channel):
@@ -132,6 +132,20 @@ def plan(palette):
             for (name, original), color in zip(SLOTS, chosen)]
 
 
+def is_color_site(data, offset):
+    """True when the four bytes at `offset` are a color Brave really uses.
+
+    The same bytes also occur inside unrelated instructions (a call or jump
+    displacement ending in 0xFF is enough) and in a name table sorted by value;
+    rewriting those corrupts code or breaks a binary search. Two shapes are real:
+    an entry of a palette table (4-byte aligned, followed by another full-alpha
+    ARGB value) and the immediate of a `mov r32, imm32` (opcode B8 to BF).
+    """
+    if offset >= 1 and 0xB8 <= data[offset - 1] <= 0xBF:
+        return True
+    return offset % 4 == 0 and offset + 8 <= len(data) and data[offset + 7] == 0xFF
+
+
 def _argb(color):
     return bytes.fromhex(color)[::-1] + b'\xff'  # little-endian 0xFFRRGGBB
 
@@ -155,7 +169,7 @@ def patch_executable(source, destination, slots):
             found = []
             for slot in slots:
                 pattern = re.compile(re.escape(_argb(slot['original'])))
-                offsets = [match.start() for match in pattern.finditer(data)]
+                offsets = [match.start() for match in pattern.finditer(data) if is_color_site(data, match.start())]
                 counts[slot['name']] = len(offsets)
                 if not EXPECTED_SITES[0] <= len(offsets) <= EXPECTED_SITES[1]:
                     raise ValueError(f"{slot['name']}: found {len(offsets)} sites, expected "
@@ -195,11 +209,12 @@ def mapped_sites(pid, inode, colors):
                 for pattern in patterns:
                     index = chunk.find(pattern)
                     while index != -1:
-                        found.append((address + index, pattern))
+                        if is_color_site(chunk, index):
+                            found.append((address + index, pattern))
                         index = chunk.find(pattern, index + 1)
                 if address + size >= end:
                     break
-                address += size - 3  # overlap so a pattern across chunks is not missed
+                address += size - 8  # overlap so an entry across chunks is not missed
     return sorted(set(found))
 
 

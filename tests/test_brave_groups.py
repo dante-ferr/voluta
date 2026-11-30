@@ -17,9 +17,9 @@ PALETTE = ['#180518', '#956054', '#5D1D47', '#9E6696', '#984B5D', '#8A9566', '#9
 
 def fake_brave(copies=3):
     """A stand-in executable: padding plus `copies` of every recolorable shade."""
-    body = b'\x7fELF-fake'
+    body = b'\x7fELF-fake\x00\x00\x00'  # 12 bytes keeps the entries 4-byte aligned
     for _name, shade in brave_groups.SLOTS:
-        body += (bytes.fromhex(shade)[::-1] + b'\xff' + b'\x00' * 7) * copies
+        body += (bytes.fromhex(shade)[::-1] + b'\xff' + b'\x00\x00\x00\xff') * copies
     return body + b'tail'
 
 
@@ -100,6 +100,24 @@ class PatchTests(unittest.TestCase):
             (layout.source / 'brave').write_bytes(b'nothing here')
             with self.assertRaises(ValueError):
                 layout.ensure()
+
+
+class FalsePositiveTests(unittest.TestCase):
+    def test_bytes_inside_instructions_and_name_tables_are_left_alone(self):
+        shade = bytes.fromhex(brave_groups.SLOTS[0][1])[::-1] + b'\xff'
+        call = b'\x90\x90\xe8' + shade + b'\x48\x89\xc1'  # call rel32 displacement
+        jump = b'\xcc\xcc\xe9' + shade + b'\xcc'
+        names = b'\x00' * 8 + shade + b'\x00' * 8  # sorted name table: zeros around
+        mov = b'\x41\xbf' + shade  # mov r15d, imm32: a real color
+        with tempfile.TemporaryDirectory() as tmp:
+            layout = Layout(tmp)
+            (layout.source / 'brave').write_bytes(fake_brave() + call + jump + names + mov)
+            patched = layout.ensure().read_bytes()
+            self.assertEqual(patched.count(shade), 3, 'call, jump and name table copies stay; the mov is rewritten')
+            self.assertIn(call, patched)
+            self.assertIn(jump, patched)
+            self.assertIn(names, patched)
+            self.assertNotIn(mov, patched)
 
 
 class OverlayTests(unittest.TestCase):
