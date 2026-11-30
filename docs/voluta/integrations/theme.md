@@ -188,3 +188,11 @@ Checks: `python3 -m unittest discover -s tests -p 'test_theme.py'`,
 `python3 tools/check-wallust.py`. These cover shared RGB, design tokens, host
 precedence, idempotence, preserved accents/alpha, invalid overrides and existing
 generators.
+
+## Web-view apps and the UI font
+
+Karere (WhatsApp Web) and Limusic (YouTube Music) render web pages, so they
+ignore `gtk-font-name`. `publish_design` appends `web_app_font_block` (the shared
+`typography.ui` family and `web_letter_spacing_px`) to `karere/custom.css` and
+`limusic/matugen.css` after every Wallust refresh. Icon fonts, code, and SVG are
+excluded. Reopen Limusic; Karere reloads its custom CSS live.

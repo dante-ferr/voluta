@@ -375,6 +375,23 @@ def vesktop_font_block(design):
     )
 
 
+def web_app_font_block(design):
+    """Shared UI font for web-view apps (Karere, Limusic) that ignore GTK font settings."""
+    ui = design["typography"]["ui"]
+    stack = css_font_stack(ui)
+    return (
+        "/* Shared UI font from appearance.typography.ui */\n"
+        ":root {\n"
+        f"    --font-sans: {stack};\n"
+        f"    --font-family-base: {stack};\n"
+        "}\n\n"
+        ":where(html, body, body *):not(code, pre, kbd, samp, svg, svg *, [class*=\"icon\" i], [class*=\"material\" i], [class*=\"symbol\" i]) {\n"
+        f"    font-family: {stack} !important;\n"
+        f"{css_letter_spacing(ui, 'web_letter_spacing_px')}"
+        "}\n"
+    )
+
+
 def apply_kitty_fonts(text, design):
     mono = design["typography"]["mono"]
     family = mono["family"]

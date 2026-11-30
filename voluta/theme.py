@@ -19,6 +19,7 @@ from design import (
     resolve_design,
     swaync_tokens_block,
     vesktop_font_block,
+    web_app_font_block,
     theme_css,
     theme_sh,
 )
@@ -102,6 +103,10 @@ def publish_design(config, cache, design, background=None, background_rgb=None, 
 
     # Vesktop theme: Wallust rewrites the file, so re-append the shared font block.
     edit("vesktop/themes/voluta.theme.css", lambda text: _ensure_gtk_design_block(text, design, vesktop_font_block(design)))
+
+    # Web-view apps ignore GTK fonts, so they get the same shared block.
+    for relative in ("karere/custom.css", "limusic/matugen.css"):
+        edit(relative, lambda text: _ensure_gtk_design_block(text, design, web_app_font_block(design)))
 
     # Disposable per-app copies of the CSS variables sheet.
     for relative in (
