@@ -53,6 +53,17 @@ window#waybar {
     color: @foreground;
 }
 
+/* @@voluta-labels:start */
+#window,
+#window label,
+#custom-mpris,
+#custom-mpris label {
+    font-family: "Monaspace Argon", sans-serif;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+}
+/* @@voluta-labels:end */
+
 #window {
     /* Round the outer side, facing the ornaments. */
     border-top-right-radius: 13px;
@@ -234,7 +245,9 @@ box.modules-right {
     margin: 0;
     background-color: transparent;
     color: @accent11;
+    /* @@voluta-font:start */
     font-family: "JetBrainsMono Nerd Font", monospace;
+    /* @@voluta-font:end */
     font-weight: 700;
     letter-spacing: 0.4px;
 }

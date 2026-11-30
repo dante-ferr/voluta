@@ -711,7 +711,7 @@ qt_conf = os.path.join(home, ".config", "qt6ct", "qt6ct.conf")
 # QFont::toString() in Qt 6 uses OpenType weights (Normal=400). A long
 # Qt 6 string with legacy weight 50 requests an extremely light font.
 # UI chrome uses typography.ui; mono stays on typography.mono for the terminal pane.
-font_ui = qt_font(typo_ui["family"], typo_ui["size_pt"])
+font_ui = qt_font(typo_ui["family"], typo_ui["size_pt"], letter_spacing_px=typo_ui.get("qt_letter_spacing_px", typo_ui.get("letter_spacing_px", 0)))
 font_mono = qt_font(typo_mono["family"], typo_mono["size_pt"])
 font_ui_quoted = '"' + font_ui + '"'
 font_mono_quoted = '"' + font_mono + '"'

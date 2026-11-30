@@ -68,6 +68,7 @@ struct DesignTokens {
     int stripeAlpha = 40;
     QString uiFamily = QStringLiteral("Oxanium");
     int uiSizePt = 11;
+    double uiLetterSpacingPx = 0;
 };
 
 QString homeConfig(const char *leaf);
@@ -108,6 +109,11 @@ void loadDesignTokens()
         const QString family = ui.value(QStringLiteral("family")).toString();
         if (!family.isEmpty()) {
             tokens.uiFamily = family;
+        }
+        for (const QString &key : {QStringLiteral("letter_spacing_px"), QStringLiteral("qt_letter_spacing_px")}) {
+            if (ui.contains(key)) {
+                tokens.uiLetterSpacingPx = qBound(0.0, ui.value(key).toDouble(), 8.0);
+            }
         }
         if (ui.contains(QStringLiteral("size_pt"))) {
             tokens.uiSizePt = qBound(1, int(ui.value(QStringLiteral("size_pt")).toDouble(tokens.uiSizePt)), 72);
@@ -151,6 +157,9 @@ QFont imperiumFont()
     const DesignTokens &tokens = designTokens();
     QFont font(tokens.uiFamily, tokens.uiSizePt, QFont::Normal);
     font.setStyleName(QStringLiteral("Regular"));
+    if (tokens.uiLetterSpacingPx > 0) {
+        font.setLetterSpacing(QFont::AbsoluteSpacing, tokens.uiLetterSpacingPx);
+    }
     return font;
 }
 

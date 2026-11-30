@@ -441,16 +441,29 @@ def main(argv=None):
     config.add_argument("value", nargs="?", help="JSON value; quote strings as JSON")
     config.add_argument("--scope", choices=("shared", "host"), default="shared")
     theme = commands.add_parser("theme", help="set/reset shared appearance preferences")
-    theme.add_argument("action", choices=("set", "reset"))
-    theme.add_argument("key", help="dotted appearance key, e.g. background.darken or typography.ui.family")
+    theme.add_argument("action", choices=("set", "reset", "refresh"))
+    theme.add_argument("key", nargs="?", help="dotted appearance key, e.g. background.darken or typography.ui.family")
     theme.add_argument("value", nargs="?", help="JSON value")
     theme.add_argument("--scope", choices=("shared", "host"), default="shared")
+    from tasks import FONT_THEMES, TASKS, run as run_task
+    for task, summary in TASKS.items():
+        task_parser = commands.add_parser(task, help=summary)
+        if task == "font":
+            task_parser.add_argument("theme", choices=FONT_THEMES)
     companion = commands.add_parser("companion", help="attach a local companion settings directory")
     companion.add_argument("action", choices=("attach",))
     companion.add_argument("path", type=Path)
     args = parser.parse_args(argv)
     directory = args.config_dir.expanduser().absolute()
     host = hostname(args.host)
+    if args.command in TASKS:
+        return run_task(args.command, getattr(args, "theme", None))
+    if args.command == "theme" and args.action == "refresh":
+        from tasks import refresh_theme
+        refresh_theme()
+        return 0
+    if args.command == "theme" and not args.key:
+        raise ValueError("theme set/reset requires a key")
     if args.command == "rgb":
         from rgb_menu import dispatch
         return dispatch(args, directory, host)

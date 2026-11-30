@@ -56,7 +56,7 @@ DEFAULTS = {
 }
 
 _TYPO_ROLES = {
-    "ui": {"family", "size_pt", "fallback"},
+    "ui": {"family", "size_pt", "letter_spacing_px", "qt_letter_spacing_px", "web_letter_spacing_px", "fallback"},
     "mono": {"family", "size_pt", "fallback"},
     "display": {"family", "size_pt", "weight", "letter_spacing_px", "fallback"},
     "icon": {"family", "fallback"},
@@ -115,8 +115,9 @@ def validate_design(appearance):
             _finite_number(node["size_pt"], f"typography.{role}.size_pt", minimum=1, maximum=72)
         if "weight" in node:
             _finite_number(node["weight"], f"typography.{role}.weight", minimum=100, maximum=900)
-        if "letter_spacing_px" in node:
-            _finite_number(node["letter_spacing_px"], f"typography.{role}.letter_spacing_px", minimum=0, maximum=8)
+        for key in ("letter_spacing_px", "qt_letter_spacing_px", "web_letter_spacing_px"):
+            if key in node:
+                _finite_number(node[key], f"typography.{role}.{key}", minimum=0, maximum=8)
         if "fallback" in node:
             _fallback_list(node["fallback"], f"typography.{role}.fallback")
 
@@ -186,10 +187,16 @@ def css_pt(value):
     return f"{value}pt"
 
 
-def qt_font(family, size_pt, weight=400):
+def qt_font(family, size_pt, weight=400, letter_spacing_px=0):
     """Qt 6 QFont::toString() OpenType weight form used by qt6ct."""
     style = "Regular" if weight <= 400 else "Bold"
-    return f"{family},{int(size_pt)},-1,5,{int(weight)},0,0,0,0,0,0,0,0,0,0,1,{style},0,0"
+    spacing_type, spacing = (1, f"{letter_spacing_px:g}") if letter_spacing_px else (0, 0)
+    return f"{family},{int(size_pt)},-1,5,{int(weight)},0,0,0,0,0,0,{spacing_type},{spacing},0,0,1,{style},0,0"
+
+
+def css_letter_spacing(role, key="letter_spacing_px"):
+    spacing = role.get(key, role.get("letter_spacing_px"))
+    return f"    letter-spacing: {css_px(spacing)};\n" if spacing else ""
 
 
 def rofi_font(family, size_pt, bold=False):
@@ -323,12 +330,27 @@ def gsimplecal_font_block(design):
     return f"    font-family: {css_font_stack(ui)};\n"
 
 
+def waybar_labels_block(design):
+    # Titles read heavier than body text: drop a Light/ExtraLight family suffix
+    # and ask for SemiBold from the same family.
+    ui = dict(design["typography"]["ui"])
+    ui["family"] = re.sub(r"\s+(Extra)?Light$", "", ui["family"])
+    return (
+        "#window,\n#window label,\n#custom-mpris,\n#custom-mpris label {\n"
+        f"    font-family: {css_font_stack(ui)};\n"
+        "    font-weight: 600;\n"
+        f"{css_letter_spacing(ui, 'qt_letter_spacing_px')}"
+        "}\n"
+    )
+
+
 def gtk_font_block(design):
     ui = design["typography"]["ui"]
     return (
         "/* Shared UI font from appearance.typography.ui */\n"
         "window, window.background, .background, headerbar, label, button, entry, menuitem {\n"
         f"    font-family: {css_font_stack(ui)};\n"
+        f"{css_letter_spacing(ui)}"
         "}\n"
     )
 
@@ -346,6 +368,7 @@ def vesktop_font_block(design):
         "}\n\n"
         "body, input, textarea, button, select {\n"
         f"    font-family: {stack};\n"
+        f"{css_letter_spacing(ui, 'web_letter_spacing_px')}"
         "}\n"
     )
 

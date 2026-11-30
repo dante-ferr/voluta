@@ -13,6 +13,7 @@ from design import (
     apply_rofi_fonts,
     export_payload,
     gsimplecal_font_block,
+    waybar_labels_block,
     gtk_font_block,
     replace_marked_block,
     resolve_design,
@@ -84,6 +85,10 @@ def publish_design(config, cache, design, background=None, background_rgb=None, 
 
     # Marker-driven stylesheet roots. Waybar style.css stays hardcoded (no token rewrite).
     edit("swaync/style.css", lambda text: replace_marked_block(text, "voluta-tokens", swaync_tokens_block(design)))
+    for marker, block in (("voluta-font", gsimplecal_font_block), ("voluta-labels", waybar_labels_block)):
+        # Waybar's stylesheet is hand-owned; rewrite only the blocks it opts into.
+        edit("waybar/style.css", lambda text, m=marker, b=block: (
+            replace_marked_block(text, m, b(design)) if f"/* @@{m}:start */" in text else text))
     edit("gsimplecal/gtk.css", lambda text: replace_marked_block(text, "voluta-font", gsimplecal_font_block(design)))
 
     # Conf files that own typography keys.

@@ -1,7 +1,7 @@
 ROOT := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
 VOLUTA := $(ROOT)/bin/voluta
 
-.PHONY: help init dry-run install update deps doctor apply browser brave-policy brave-launcher karere vesktop theme docs-serve
+.PHONY: help init dry-run install update deps doctor apply browser brave-policy brave-launcher karere vesktop theme font-futuristic font-light docs-serve
 
 help:
 	@printf '%s\n' \
@@ -18,6 +18,7 @@ help:
 		'make karere      Install karere-custom-css for WhatsApp Web palette injection' \
 		'make vesktop     Deploy, theme, and enable Vesktop transparency' \
 		'make theme       Refresh Wallust consumers' \
+		'make font-light  Light Monaspace UI font (font-futuristic: Oxanium)' \
 		'make docs-serve  Preview docs at http://localhost:3000'
 
 init:
@@ -42,39 +43,22 @@ apply:
 	$(VOLUTA) apply
 
 browser:
-	$(VOLUTA) feature enable browser
-	@$(MAKE) --no-print-directory theme
-	@printf '%s\n' \
-		'Published. In Brave: set theme to GTK, disable Ultra/Darker theme,' \
-		'then Load unpacked:' \
-		'  Prismwing  ~/Code/projects/prismwing/extension' \
-		'  Gallery    ~/.local/share/voluta/gallery' \
-		'Check progress with: make doctor'
+	$(VOLUTA) browser
 
 brave-policy:
-	@python3 $(ROOT)/tools/setup-brave.py policy
+	$(VOLUTA) brave-policy
 
 brave-launcher:
-	@python3 $(ROOT)/tools/setup-brave.py launcher
+	$(VOLUTA) brave-launcher
 
 karere:
-	$(VOLUTA) feature enable karere
-	$(VOLUTA) deps
-	@$(MAKE) --no-print-directory theme
-	@printf '%s\n' \
-		'karere-custom-css replaces stock karere and loads ~/.config/karere/custom.css.' \
-		'Reopen Karere if it was already running.'
+	$(VOLUTA) karere
 
 vesktop:
-	$(VOLUTA) update
-	@$(MAKE) --no-print-directory theme
-	@python3 $(ROOT)/tools/setup-vesktop.py
-	@printf '%s\n' \
-		'Vesktop reloads ~/.config/vesktop/themes/voluta.theme.css on every wallpaper change.' \
-		'Rerun this target after closing Vesktop if it was open.'
+	$(VOLUTA) vesktop
 
 theme:
-	@$(ROOT)/tools/refresh-theme.sh
+	$(VOLUTA) theme refresh
 
 docs-serve:
 	@command -v mdbook >/dev/null || { \
@@ -83,3 +67,9 @@ docs-serve:
 	}
 	@echo 'Documentation server at http://localhost:3000'
 	mdbook serve $(ROOT)/docs
+
+font-futuristic:
+	$(VOLUTA) font futuristic
+
+font-light:
+	$(VOLUTA) font light
