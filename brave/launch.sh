@@ -24,6 +24,12 @@ if [[ ! -e $profile/Default/Preferences ]]; then
 fi
 
 list=$(IFS=,; echo "${extensions[*]}")
-exec "${BRAVE:-brave}" --user-data-dir="$profile" \
+# groups.py starts the copy with Wallust tab-group colors, or stock Brave when that is unavailable.
+here=$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")
+launcher=("${BRAVE:-brave}")
+if [[ -z ${BRAVE:-} && -f $here/groups.py ]]; then
+    launcher=(python3 "$here/groups.py" run)
+fi
+exec "${launcher[@]}" --user-data-dir="$profile" \
     --disable-features=DisableLoadExtensionCommandLineSwitch \
     --load-extension="$list" "$@"

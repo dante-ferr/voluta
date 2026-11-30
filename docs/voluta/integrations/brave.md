@@ -40,9 +40,8 @@ Do this once per Brave profile on each host:
 
 Vertical tabs are the supported layout: the sidebar shares the toolbar's
 Wallust background, Gallery is sized for the narrower page beside it, and the
-dedicated profile below starts with them on. Native tab-group accents remain
-Brave's (the bright bars beside grouped tabs); choose neutral group colors if you
-want them quieter next to the Wallust chrome.
+dedicated profile below starts with them on. Tab-group accents are Brave's fixed set of nine colors; Prismwing picks the
+nearest one for each group from the Wallust palette (see below).
 
 ![Voluta Gallery in Brave with vertical tabs](../assets/brave/gallery-vertical-tabs.png)
 
@@ -79,6 +78,19 @@ without the native host on pages that allow generated data images; restrictive
 pages need the helper. Prefer **Use native palette** so Wallust updates keep
 driving the colors.
 
+Prismwing also recolors tab groups, in one of two ways depending on how Brave
+was started:
+
+- **Stock Brave** (for example `/usr/bin/brave`): Brave only accepts nine group
+  color names, so each group gets the one nearest in hue to a palette accent. It
+  applies when a group is created or the palette changes; a manual color choice
+  lasts until then.
+- **Voluta's patched copy** (below): the groups use the exact palette colors.
+
+The extension's toolbar button opens a list of groups with the exact color of
+each (side panel when Brave offers it, otherwise a tab). Turn the recoloring off
+in the extension's settings page.
+
 Brave can still flash a site-provided favicon before the extension takes control.
 Bookmark menus and other browser-owned favicon caches are outside extension
 reach. See Prismwing's own README for palette format, limits, and tests.
@@ -109,6 +121,60 @@ data.
 
 Geometry, motion, permissions, and verification limits live in
 [Architectural surfaces and Gallery](surfaces.md).
+
+## Tab-group colors from Wallust (optional)
+
+Brave compiles its nine group colors into the executable, so no setting, theme
+or extension can change them. `make brave-colors` runs Brave from a patched
+*copy* instead:
+
+1. `~/.local/share/voluta/brave-colors/bin` links every file of the real install
+   (`/opt/brave-bin`, found from `/usr/bin/brave`) except `brave`, which is a copy
+   with six color shades replaced by palette accents: `pink`, `purple`, `cyan`,
+   `orange`, `green` and `yellow`. Dark mode only; the accents are lifted to a
+   legible lightness because the shade is also the group's label color. `grey`,
+   `blue` and `red` stay Brave's, as their shades are used across the interface.
+2. A shim at `~/.local/bin/brave` runs `brave/groups.py run`, which refreshes the
+   copy when Brave updates or the wallpaper palette changes (about a second) and
+   then starts it with your `brave-flags.conf` as a child process it keeps
+   watching (see live recoloring below). Every launcher that runs `brave`
+   from `PATH` uses it, including the app selector. `make brave-colors-off` removes
+   the shim.
+3. Prismwing then places groups on those six exact colors. It learns that the
+   running browser is the patched one because the native host checks which
+   executable started it against `~/.config/prismwing/group_slots.json`, which
+   Voluta writes. A stock Brave opened any other way (for example
+   `/usr/bin/brave`) gets no slots, so Prismwing falls back to the nearest of
+   Brave's nine colors.
+
+Brave updates through pacman as usual; `/opt/brave-bin` is never modified. If a
+new Brave no longer contains the expected color constants, or any step fails, the
+launcher starts stock Brave and sends a notification, never a half-patched one.
+
+**Following the wallpaper live.** The colors live in the browser's memory, so the
+launcher stays running beside Brave (as its parent) and listens on
+`$XDG_RUNTIME_DIR/voluta-brave-colors.sock`. When a wallpaper refresh runs
+`paint_brave_theme.py`, it first asks that launcher to rewrite the same shades in
+Brave's memory (about 60 places; the file on disk is untouched) and only then
+sends the theme-name signal that makes Brave rebuild its colors. The tab groups
+change without restarting Brave. `python3 brave/groups.py live` does the same by
+hand. The launcher must be Brave's parent because the kernel (Yama ptrace scope
+1) only lets an ancestor write another process's memory.
+
+Limits:
+
+- Live recoloring needs the browser to have been started through the launcher. A
+  Brave restarted by itself (`brave://restart`), or started before the launcher
+  existed, is not supervised: its colors update at the next full quit and start.
+- A patched start while another Brave is running joins that process.
+- Brave's executable is about 340 MB, so the copy takes that much disk.
+- The replaced shades also appear elsewhere in Brave's code, so the same colors
+  may show in other parts of its interface.
+- Verified on Brave 158 in an isolated profile: groups in palette colors at
+  start; a palette change followed by the theme signal recolored the open strip;
+  stock launch fell back to the nearest colors. `tests/test_brave_groups.py`
+  covers the patching, rebuilds, fallback and live memory rewrite with a fake
+  executable and a real child process.
 
 ## Voluta Brave launcher (optional)
 

@@ -131,6 +131,28 @@ def warn_darker_mode():
         )
 
 
+def recolor_tab_groups():
+    """Move a running patched Brave's tab-group colors to the new palette.
+
+    The theme-name signal below makes Brave rebuild its colors, so the shades
+    must change first. Quiet and harmless when no Voluta launcher is supervising.
+    """
+    import socket
+    runtime = os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}"
+    client = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    client.settimeout(4)
+    try:
+        client.connect(f"{runtime}/voluta-brave-colors.sock")
+        client.sendall(b"refresh\n")
+        reply = client.recv(256).decode().strip()
+    except OSError:
+        return
+    finally:
+        client.close()
+    if not reply.startswith("ok"):
+        print(f"Brave tab groups: {reply}", file=sys.stderr)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--render-only", action="store_true", help="write themes without changing settings or contacting the session")
@@ -201,6 +223,7 @@ def main():
                 config.write(handle)
 
     if not args.render_only:
+        recolor_tab_groups()
         publish_theme_name(gsettings, target, args.renotify)
         # GTK on XWayland consumes XSettings; native Wayland consumes the portal.
         if os.environ.get("DISPLAY") and shutil.which("xsettingsd"):

@@ -1,7 +1,7 @@
 ROOT := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
 VOLUTA := $(ROOT)/bin/voluta
 
-.PHONY: help init dry-run install update deps doctor apply browser brave-policy brave-launcher karere vesktop theme font-futuristic font-light docs-serve
+.PHONY: help init dry-run install update deps doctor apply browser brave-policy brave-launcher brave-colors brave-colors-off karere vesktop theme font-futuristic font-light docs-serve
 
 help:
 	@printf '%s\n' \
@@ -15,6 +15,7 @@ help:
 		'make browser     Enable Brave/Prismwing/Gallery publishing' \
 		'make brave-policy    Optional: hide Brave Rewards, Wallet, VPN and Leo (sudo)' \
 		'make brave-launcher  Optional: Voluta Brave entry with extensions preloaded' \
+		'make brave-colors    Optional: Wallust colors on Brave tab groups (patched copy)' \
 		'make karere      Install karere-custom-css for WhatsApp Web palette injection' \
 		'make vesktop     Deploy, theme, and enable Vesktop transparency' \
 		'make theme       Refresh Wallust consumers' \
@@ -50,6 +51,13 @@ brave-policy:
 
 brave-launcher:
 	$(VOLUTA) brave-launcher
+
+brave-colors:
+	@python3 $(ROOT)/brave/groups.py prepare
+	@python3 $(ROOT)/brave/groups.py install
+
+brave-colors-off:
+	@python3 $(ROOT)/brave/groups.py uninstall
 
 karere:
 	$(VOLUTA) karere

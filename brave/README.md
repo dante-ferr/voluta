@@ -59,7 +59,7 @@ The shared dependency list includes `gsettings-desktop-schemas` and
 flags are changed. Run `python3 tools/check-brave-theme.py` for isolated checks;
 CSS validation uses system Python with PyGObject and GTK 3/4 installed.
 
-## Website icons: Prismwing
+## Website icons and tab groups: Prismwing
 
 Prismwing is maintained as a separate project at `~/Code/projects/prismwing`.
 Its extension, native palette bridge, settings and tests live there.
@@ -83,7 +83,7 @@ The optional Gallery extension adds a framed wallpaper, clock, chamfered search
 panel and editable shortcuts. It reuses the shared palette and corner ornaments.
 Load the published copy under `~/.local/share/voluta/gallery` through **Load
 unpacked** after enabling the browser feature and publishing the palette.
-Existing tab groups stay native; choose neutral group colors in Brave.
+Tab-group colors are handled by Prismwing: stock Brave gets the nearest of its nine colors, and the optional patched copy (`make brave-colors`, `groups.py`, `voluta/brave_groups.py`) shows exact palette colors.
 
 See [Brave with Prismwing and Gallery](../docs/voluta/integrations/brave.md) for
 the manual load steps, and

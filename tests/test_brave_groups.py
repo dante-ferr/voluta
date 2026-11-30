@@ -1,0 +1,270 @@
+"""Tab-group colors: accent choice, executable patching, overlay and launcher fallback."""
+import json
+import math
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'voluta'))
+import brave_groups
+
+PALETTE = ['#180518', '#956054', '#5D1D47', '#9E6696', '#984B5D', '#8A9566', '#904428', '#DA8A6D', '#E4BCAD']
+
+
+def fake_brave(copies=3):
+    """A stand-in executable: padding plus `copies` of every recolorable shade."""
+    body = b'\x7fELF-fake'
+    for _name, shade in brave_groups.SLOTS:
+        body += (bytes.fromhex(shade)[::-1] + b'\xff' + b'\x00' * 7) * copies
+    return body + b'tail'
+
+
+class Layout:
+    def __init__(self, root, palette=PALETTE, copies=3):
+        self.root = Path(root)
+        self.source = self.root / 'opt'
+        self.source.mkdir()
+        (self.source / 'brave').write_bytes(fake_brave(copies))
+        (self.source / 'brave').chmod(0o755)
+        (self.source / 'resources.pak').write_bytes(b'pak')
+        self.where = {
+            'overlay': self.root / 'data/bin', 'stamp': self.root / 'data/stamp.json',
+            'palette': self.root / 'config/palette.json', 'slots': self.root / 'config/group_slots.json',
+        }
+        self.write_palette(palette)
+
+    def write_palette(self, palette):
+        self.where['palette'].parent.mkdir(parents=True, exist_ok=True)
+        self.where['palette'].write_text(json.dumps({'colors': palette}))
+
+    def ensure(self):
+        return brave_groups.ensure(self.source, self.where)
+
+
+def lightness(color):
+    return brave_groups.to_oklab(color)[0]
+
+
+class AccentTests(unittest.TestCase):
+    def test_accents_are_distinct_legible_and_complete(self):
+        chosen = brave_groups.accents(PALETTE)
+        self.assertEqual(len(chosen), len(brave_groups.SLOTS))
+        self.assertEqual(len(set(chosen)), len(chosen))
+        for color in chosen:
+            self.assertGreaterEqual(lightness(color), brave_groups.MIN_LIGHTNESS - 0.09)
+
+    def test_accents_keep_the_palette_hue(self):
+        (color,) = brave_groups.accents(['#904428'], count=1)
+        hue = lambda value: math.atan2(brave_groups.to_oklab(value)[2], brave_groups.to_oklab(value)[1])
+        self.assertLess(abs(hue(color) - hue('904428')), 0.12)
+
+    def test_a_grey_palette_leaves_the_browser_stock(self):
+        self.assertEqual(brave_groups.accents(['#000000', '#808080', '#FFFFFF']), [])
+        self.assertEqual(brave_groups.plan(['#000000', '#808080']), [])
+
+    def test_few_hues_are_stretched_over_all_slots(self):
+        chosen = brave_groups.accents(['#904428', '#5D1D47'])
+        self.assertEqual(len(set(chosen)), len(brave_groups.SLOTS))
+
+
+class PatchTests(unittest.TestCase):
+    def test_patch_replaces_only_the_chosen_shades(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            layout = Layout(tmp)
+            executable = layout.ensure()
+            patched = executable.read_bytes()
+            original = (layout.source / 'brave').read_bytes()
+            self.assertEqual(len(patched), len(original))
+            self.assertEqual(os.stat(executable).st_mode & 0o777, 0o755)
+            for slot in json.loads(layout.where['stamp'].read_text())['slots']:
+                self.assertEqual(patched.count(bytes.fromhex(slot['color'])[::-1] + b'\xff'), 3)
+            for _name, shade in brave_groups.SLOTS:
+                self.assertEqual(patched.count(bytes.fromhex(shade)[::-1] + b'\xff'), 0)
+            self.assertTrue(patched.startswith(b'\x7fELF-fake') and patched.endswith(b'tail'))
+
+    def test_implausible_site_counts_refuse_to_patch(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            layout = Layout(tmp, copies=1)
+            with self.assertRaises(ValueError):
+                layout.ensure()
+            self.assertFalse(layout.where['overlay'].joinpath('brave').exists())
+            self.assertEqual([p.name for p in layout.where['overlay'].glob('.brave-patch-*')], [])
+
+    def test_a_missing_shade_refuses_to_patch(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            layout = Layout(tmp)
+            (layout.source / 'brave').write_bytes(b'nothing here')
+            with self.assertRaises(ValueError):
+                layout.ensure()
+
+
+class OverlayTests(unittest.TestCase):
+    def test_other_files_are_linked_and_the_executable_is_a_copy(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            layout = Layout(tmp)
+            layout.ensure()
+            overlay = layout.where['overlay']
+            self.assertTrue((overlay / 'resources.pak').is_symlink())
+            self.assertFalse((overlay / 'brave').is_symlink())
+            self.assertEqual((layout.source / 'brave').read_bytes(), fake_brave())
+
+    def test_unchanged_inputs_do_not_rebuild(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            layout = Layout(tmp)
+            executable = layout.ensure()
+            before = executable.stat().st_ino
+            layout.ensure()
+            self.assertEqual(executable.stat().st_ino, before)
+
+    def test_palette_change_rebuilds(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            layout = Layout(tmp)
+            first = layout.ensure().read_bytes()
+            layout.write_palette(['#2255AA', '#AA5522', '#22AA55', '#AA2255', '#55AA22', '#5522AA'])
+            self.assertNotEqual(layout.ensure().read_bytes(), first)
+
+    def test_browser_update_rebuilds_and_relinks(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            layout = Layout(tmp)
+            executable = layout.ensure()
+            (layout.source / 'brave').write_bytes(fake_brave() + b'new-version')
+            (layout.source / 'extra.so').write_bytes(b'x')
+            (layout.source / 'resources.pak').unlink()
+            layout.ensure()
+            self.assertTrue(executable.read_bytes().endswith(b'new-version'.join([b'', b''])) or b'new-version' in executable.read_bytes())
+            self.assertTrue((layout.where['overlay'] / 'extra.so').is_symlink())
+            self.assertFalse((layout.where['overlay'] / 'resources.pak').is_symlink())
+
+    def test_failed_update_keeps_no_trusted_stamp(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            layout = Layout(tmp)
+            layout.ensure()
+            (layout.source / 'brave').write_bytes(b'constants moved')
+            with self.assertRaises(ValueError):
+                layout.ensure()
+            stamp = json.loads(layout.where['stamp'].read_text())
+            self.assertNotEqual(stamp['source']['size'], len(b'constants moved'))
+
+    def test_prismwing_gets_slots_naming_the_executable(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            layout = Layout(tmp)
+            executable = layout.ensure()
+            published = json.loads(layout.where['slots'].read_text())
+            self.assertEqual(published['exe'], str(executable))
+            self.assertEqual([slot['name'] for slot in published['slots']], [n for n, _ in brave_groups.SLOTS])
+            self.assertTrue(all(slot['color'].startswith('#') and len(slot['color']) == 7 for slot in published['slots']))
+
+    def test_no_palette_means_stock(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            layout = Layout(tmp)
+            layout.where['palette'].unlink()
+            self.assertIsNone(layout.ensure())
+
+
+class LivePatchTests(unittest.TestCase):
+    """Rewrite a child process's mapping of the executable, as the launcher does."""
+
+    CHILD = (
+        'import mmap, sys\n'
+        'f = open(sys.argv[1], "rb")\n'
+        'm = mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_COPY)\n'
+        'print("ready", flush=True)\n'
+        'sys.stdin.readline()\n'
+        'print(m[:].hex(), flush=True)\n'
+    )
+
+    def start(self, path):
+        import subprocess as sp
+        child = sp.Popen([sys.executable, '-c', self.CHILD, str(path)], stdin=sp.PIPE, stdout=sp.PIPE, text=True)
+        self.assertEqual(child.stdout.readline().strip(), 'ready')
+        return child
+
+    def test_running_child_sees_new_shades_and_the_file_is_untouched(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            layout = Layout(tmp)
+            executable = layout.ensure()
+            current = json.loads(layout.where['stamp'].read_text())['slots']
+            on_disk = executable.read_bytes()
+            child = self.start(executable)
+            try:
+                wanted = [{'name': slot['name'], 'color': format(0x101010 * (index + 1) + 0x0A0B0C, '06X')}
+                          for index, slot in enumerate(current)]
+                counts = brave_groups.live_patch(child.pid, executable.stat().st_ino, current, wanted)
+                self.assertEqual(sum(counts.values()), 3 * len(wanted))
+                child.stdin.write('\n')
+                child.stdin.flush()
+                seen = bytes.fromhex(child.stdout.readline().strip())
+            finally:
+                child.kill()
+                child.wait()
+            for slot in wanted:
+                self.assertEqual(seen.count(bytes.fromhex(slot['color'])[::-1] + b'\xff'), 3)
+            for slot in current:
+                self.assertEqual(seen.count(bytes.fromhex(slot['color'])[::-1] + b'\xff'), 0)
+            self.assertEqual(executable.read_bytes(), on_disk, 'the executable on disk is not modified')
+
+    def test_unexpected_site_counts_write_nothing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            layout = Layout(tmp)
+            executable = layout.ensure()
+            current = json.loads(layout.where['stamp'].read_text())['slots']
+            child = self.start(executable)
+            try:
+                missing = [{'name': current[0]['name'], 'color': 'ABCDEF'}]
+                bad_current = [{'name': current[0]['name'], 'color': '123456'}]
+                with self.assertRaises(ValueError):
+                    brave_groups.live_patch(child.pid, executable.stat().st_ino, bad_current, missing)
+                child.stdin.write('\n')
+                child.stdin.flush()
+                seen = bytes.fromhex(child.stdout.readline().strip())
+            finally:
+                child.kill()
+                child.wait()
+            self.assertEqual(seen, executable.read_bytes())
+
+    def test_unchanged_colors_are_a_no_op(self):
+        slots = [{'name': 'pink', 'color': 'AABBCC'}]
+        self.assertEqual(brave_groups.live_patch(os.getpid(), 0, slots, slots), {})
+
+
+class LauncherTests(unittest.TestCase):
+    def run_launcher(self, tmp, layout, stock_body):
+        stock = Path(tmp) / 'stock-brave'
+        stock.write_text(stock_body)
+        stock.chmod(0o755)
+        script = Path(tmp) / 'run.py'
+        script.write_text(
+            'import sys\n'
+            f'sys.path.insert(0, {str(ROOT / "brave")!r})\n'
+            'import groups\n'
+            f'groups.STOCK = {str(stock)!r}\n'
+            'groups.brave_groups.locate_source = lambda *a: groups.brave_groups.Path(' + repr(str(layout.source)) + ')\n'
+            'from pathlib import Path\n'
+            f'groups.brave_groups.paths = lambda *a: {{k: Path(v) for k, v in {({k: str(v) for k, v in layout.where.items()})!r}.items()}}\n'
+            'groups.notify = lambda message: print("notified:", message, flush=True)\n'
+            'groups.run(["--flag"])\n')
+        return subprocess.run([sys.executable, str(script)], capture_output=True, text=True,
+                              env={**os.environ, 'XDG_CONFIG_HOME': str(Path(tmp) / 'nocfg')})
+
+    def test_patch_failure_falls_back_to_the_stock_launcher(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            layout = Layout(tmp, copies=1)
+            result = self.run_launcher(tmp, layout, '#!/bin/sh\necho stock "$@"\n')
+            self.assertIn('notified: using stock Brave colors', result.stdout)
+            self.assertIn('stock --flag', result.stdout)
+
+    def test_success_runs_the_patched_executable(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            layout = Layout(tmp)
+            # The fake binary is not runnable; success is proven by the exec target.
+            result = self.run_launcher(tmp, layout, '#!/bin/sh\necho stock "$@"\n')
+            self.assertNotIn('stock --flag', result.stdout)
+            self.assertTrue(layout.where['overlay'].joinpath('brave').is_file())
+
+
+if __name__ == '__main__':
+    unittest.main()
