@@ -117,7 +117,9 @@ def validate_design(appearance):
             _finite_number(node["weight"], f"typography.{role}.weight", minimum=100, maximum=900)
         for key in ("letter_spacing_px", "qt_letter_spacing_px", "web_letter_spacing_px"):
             if key in node:
-                _finite_number(node[key], f"typography.{role}.{key}", minimum=0, maximum=8)
+                # Web tracking may be negative to tighten wide monospace UI fonts.
+                low = -2 if key == "web_letter_spacing_px" else 0
+                _finite_number(node[key], f"typography.{role}.{key}", minimum=low, maximum=8)
         if "fallback" in node:
             _fallback_list(node["fallback"], f"typography.{role}.fallback")
 
