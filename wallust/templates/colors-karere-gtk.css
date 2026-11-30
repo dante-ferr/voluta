@@ -22,7 +22,7 @@
  * sheet is a higher priority and would otherwise freeze tab titles. */
 window:not(.chromium),
 window.background:not(.chromium),
-.background:not(.chromium) {
+.background:not(.chromium):not(popover):not(menu) {
     background-color: @voluta_bg;
     color: @voluta_fg;
 }
@@ -138,14 +138,29 @@ switch:checked slider {
     color: @voluta_bg;
 }
 
-popover,
-popover contents,
-popover.background,
-menu,
-popover modelbutton,
-popover button,
-menuitem {
+/* GTK4 paints popover shadow/margin on the outer node: keep it transparent
+ * and color only the inner contents, otherwise a dark frame shows around
+ * the rounded menu. */
+popover:not(.chromium),
+popover.background:not(.chromium),
+popover.menu:not(.chromium) {
+    background-color: transparent;
+    background-image: none;
+    box-shadow: none;
+}
+
+popover > contents,
+popover.background > contents,
+menu {
     background-color: @voluta_raised;
+    background-image: none;
+    color: @voluta_fg;
+}
+
+popover modelbutton,
+popover button:not(:hover),
+menuitem:not(:hover) {
+    background-color: transparent;
     background-image: none;
     color: @voluta_fg;
 }

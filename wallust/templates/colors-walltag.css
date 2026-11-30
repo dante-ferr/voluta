@@ -83,7 +83,7 @@
 
 window,
 window.background,
-.background,
+.background:not(popover):not(menu),
 .walltag-main-shell,
 .walltag-sidebar-shell,
 .walltag-gallery-root,
@@ -98,4 +98,18 @@ headerbar,
 .walltag-sidebar preferencesgroup list.boxed-list {
   background-color: @imperium_card;
   border-color: mix(@imperium_bg, @imperium_fg, 0.06);
+}
+
+/* Paint only popover contents; the outer node includes the shadow margin. */
+popover,
+popover.background,
+popover.menu {
+  background-color: transparent;
+  background-image: none;
+  box-shadow: none;
+}
+
+popover > contents {
+  background-color: @imperium_popover;
+  color: @imperium_fg;
 }
