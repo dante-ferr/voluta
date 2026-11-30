@@ -56,7 +56,7 @@ DEFAULTS = {
 }
 
 _TYPO_ROLES = {
-    "ui": {"family", "size_pt", "letter_spacing_px", "qt_letter_spacing_px", "web_letter_spacing_px", "fallback"},
+    "ui": {"family", "size_pt", "letter_spacing_px", "qt_letter_spacing_px", "web_letter_spacing_px", "web_word_spacing_px", "fallback"},
     "mono": {"family", "size_pt", "fallback"},
     "display": {"family", "size_pt", "weight", "letter_spacing_px", "fallback"},
     "icon": {"family", "fallback"},
@@ -115,10 +115,10 @@ def validate_design(appearance):
             _finite_number(node["size_pt"], f"typography.{role}.size_pt", minimum=1, maximum=72)
         if "weight" in node:
             _finite_number(node["weight"], f"typography.{role}.weight", minimum=100, maximum=900)
-        for key in ("letter_spacing_px", "qt_letter_spacing_px", "web_letter_spacing_px"):
+        for key in ("letter_spacing_px", "qt_letter_spacing_px", "web_letter_spacing_px", "web_word_spacing_px"):
             if key in node:
                 # Web tracking may be negative to tighten wide monospace UI fonts.
-                low = -2 if key == "web_letter_spacing_px" else 0
+                low = -2 if key == "web_letter_spacing_px" else -8 if key == "web_word_spacing_px" else 0
                 _finite_number(node[key], f"typography.{role}.{key}", minimum=low, maximum=8)
         if "fallback" in node:
             _fallback_list(node["fallback"], f"typography.{role}.fallback")
@@ -199,6 +199,11 @@ def qt_font(family, size_pt, weight=400, letter_spacing_px=0):
 def css_letter_spacing(role, key="letter_spacing_px"):
     spacing = role.get(key, role.get("letter_spacing_px"))
     return f"    letter-spacing: {css_px(spacing)};\n" if spacing else ""
+
+
+def css_word_spacing(role):
+    spacing = role.get("web_word_spacing_px")
+    return f"    word-spacing: {css_px(spacing)};\n" if spacing else ""
 
 
 def rofi_font(family, size_pt, bold=False):
@@ -371,6 +376,7 @@ def vesktop_font_block(design):
         "body, input, textarea, button, select {\n"
         f"    font-family: {stack};\n"
         f"{css_letter_spacing(ui, 'web_letter_spacing_px')}"
+        f"{css_word_spacing(ui)}"
         "}\n"
     )
 
@@ -388,6 +394,7 @@ def web_app_font_block(design):
         ":where(html, body, body *):not(code, pre, kbd, samp, svg, svg *, [class*=\"icon\" i], [class*=\"material\" i], [class*=\"symbol\" i]) {\n"
         f"    font-family: {stack} !important;\n"
         f"{css_letter_spacing(ui, 'web_letter_spacing_px')}"
+        f"{css_word_spacing(ui)}"
         "}\n"
     )
 
