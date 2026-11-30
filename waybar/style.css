@@ -120,16 +120,16 @@ window#waybar.empty #window,
     /* Preserve the 1664:512 proportions of ../wallust/assets/angels.svg.
        Generated images add 8px of glow space on each side.
        Offset that padding at the box edge to preserve contact. */
-    background-size: 113.5px 46px;
+    background-size: 112.1px 45.4px;
 }
 
 #custom-angel-left {
-    background-position: calc(100% + 8px) -5px;
+    background-position: calc(100% + 8px) -6.9px;
     margin-left: 2px;
 }
 
 #custom-angel-right {
-    background-position: -8px -5px;
+    background-position: -8px -6.9px;
     margin-right: 2px;
 }
 

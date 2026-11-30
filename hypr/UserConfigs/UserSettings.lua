@@ -15,9 +15,9 @@ hl.env("QT_QPA_PLATFORMTHEME", "qt6ct")
 
 hl.config({
     general = {
-        gaps_in = 8,
-        -- Top, right, bottom, left: keep windows closer to Waybar.
-        gaps_out = { top = 6, right = 16, bottom = 16, left = 16 },
+        gaps_in = 6,
+        -- Top, right, bottom, left: uniform; Waybar monitors get a tighter top (hyprland.lua).
+        gaps_out = { top = 20, right = 20, bottom = 20, left = 20 },
         border_size = 2,
         resize_on_border = true,
         layout = "dwindle",

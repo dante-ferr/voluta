@@ -96,6 +96,22 @@ def main():
         if settings.get('waybar_output'):
             data['output'] = settings['waybar_output']
 
+        # Start and end exactly at the windows' inner edges: the window grid
+        # gap plus the border drawn inside each window.
+        try:
+            def option(name):
+                return json.loads(subprocess.run(
+                    ['hyprctl', '-j', 'getoption', name], capture_output=True,
+                    text=True, timeout=3, check=True).stdout)
+            css = option('general:gaps_out')['css'].split()
+            gaps = [int(float(v)) for v in css]
+            top, right, bottom, left = gaps if len(gaps) == 4 else gaps * 4
+            border = int(option('general:border_size')['int'])
+            data['margin-left'] = left + border
+            data['margin-right'] = right + border
+        except (OSError, ValueError, KeyError, subprocess.SubprocessError):
+            pass
+
         # Empty focus plate: home icon, machine name, user (portable per host).
         host = socket.gethostname().strip() or 'voluta'
         user = getpass.getuser().strip() or 'user'

@@ -125,7 +125,12 @@ glow_after=$(tree_fingerprint "$config_home/waybar/glow.qml" \
     "$config_home/waybar/wallust/glow-state.json" "$generated/waybar")
 
 reloaded=0
-if [[ $force_reload -eq 1 || $waybar_before != "$waybar_after" ]] || ! pgrep -x waybar >/dev/null 2>&1; then
+waybar_geometry() {
+    # Waybar's side margins follow the window grid (gaps_out plus border size).
+    { hyprctl -j getoption general:gaps_out; hyprctl -j getoption general:border_size; } 2>/dev/null | tr -d ' \n'
+}
+geometry_state="${XDG_RUNTIME_DIR:-/tmp}/voluta-waybar-geometry"
+restart_waybar() {
     pkill -x waybar || true
     for _ in {1..15}; do
         pgrep -x waybar >/dev/null 2>&1 || break
@@ -149,6 +154,10 @@ if [[ $force_reload -eq 1 || $waybar_before != "$waybar_after" ]] || ! pgrep -x 
         exec setsid waybar "${waybar_config_args[@]}" >/dev/null 2>&1
     ) &
     disown $! 2>/dev/null || true
+    waybar_geometry >"$geometry_state"
+}
+if [[ $force_reload -eq 1 || $waybar_before != "$waybar_after" ]] || ! pgrep -x waybar >/dev/null 2>&1; then
+    restart_waybar
     reloaded=1
 fi
 
@@ -182,6 +191,10 @@ fi
 if [[ $force_reload -eq 1 || $hypr_before != "$hypr_after" ]]; then
     timeout -k 1 5 hyprctl reload >/dev/null 2>&1 || true
     reloaded=1
+    # The margins were computed from the previous grid; restart if it changed.
+    if [[ $(waybar_geometry) != "$(cat "$geometry_state" 2>/dev/null)" ]]; then
+        restart_waybar
+    fi
 fi
 
 if [[ $reloaded -eq 1 ]]; then

@@ -55,6 +55,10 @@ if settings_ok and settings.initialized then
     if not applied then print("[Voluta] Invalid Hyprland override: " .. tostring(err)) end
     for _, monitor in ipairs(settings.monitors or {}) do hl.monitor(monitor) end
     for _, workspace in ipairs(settings.workspaces or {}) do hl.workspace_rule(workspace) end
+    -- Only monitors that carry Waybar get the tighter top gap; others stay uniform.
+    if settings.waybar_output then
+        hl.workspace_rule({ workspace = "m[" .. settings.waybar_output .. "]", gaps_out = { top = 6, right = 20, bottom = 20, left = 20 } })
+    end
 end
 
 -- Capitaine is an Xcursor theme. Apply the resolved preference on every reload;
