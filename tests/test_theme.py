@@ -121,7 +121,7 @@ class ThemeTests(unittest.TestCase):
 
     def test_vesktop_follows_the_shared_background(self):
         template = (ROOT / "wallust/templates/colors-vesktop.css").read_text()
-        self.assertIn("--voluta-glass: {{background}}99;", template)
+        self.assertIn("--voluta-glass: {{background}}80;", template)
         self.assertIn("--voluta-canvas: {{background}};", template)
         self.assertIsNone(re.search(r"#[0-9a-fA-F]{3,8}\b", template), "no fixed colors")
         self.publish()

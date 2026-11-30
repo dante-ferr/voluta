@@ -9,7 +9,7 @@
  * The accent matches Limusic and Karere: color12 lifted on a dark palette.
  * The shared background publisher replaces the extracted background with the
  * resolved base. Window layers (chat, channel list, server rail) append e6
- * (90% opacity) on the sidebar and 99 (60%) on the chat body. Cards, inputs, popouts, and modals stay opaque so text stays
+ * (90% opacity) on the sidebar and 80 (50%) on the chat body. Cards, inputs, popouts, and modals stay opaque so text stays
  * readable and menus never show the page behind them.
  */
 
@@ -26,12 +26,12 @@
 .visual-refresh.theme-light {
     color-scheme: dark;
 
-    --voluta-glass: {{background}}99;
+    --voluta-glass: {{background}}80;
     --voluta-glass-side: {{background}}e6;
     --voluta-canvas: {{background}};
     --voluta-ink: {{ink}};
-    --voluta-muted: color-mix(in oklab, {{ink}} 70%, {{background}});
-    --voluta-faint: color-mix(in oklab, {{ink}} 45%, {{background}});
+    --voluta-muted: color-mix(in oklab, {{ink}} 92%, {{background}});
+    --voluta-faint: color-mix(in oklab, {{ink}} 78%, {{background}});
     --voluta-accent: {{accent}};
     --voluta-raised: color-mix(in oklab, {{ink}} 6%, {{background}});
     --voluta-overlay: color-mix(in oklab, {{ink}} 9%, {{background}});
@@ -225,4 +225,13 @@ body,
 
 ::-webkit-scrollbar-track {
     background-color: transparent !important;
+}
+
+/* Message and divider dates read the raw timestamp token, so pin them here. */
+[class*="timestamp_"],
+[class*="timestamp_"] time,
+[class*="latin24CompactTimeStamp_"],
+[class*="divider_"] [class*="content_"],
+[class*="dividerContent_"] {
+    color: var(--voluta-muted) !important;
 }

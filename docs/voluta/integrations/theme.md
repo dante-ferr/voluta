@@ -132,7 +132,7 @@ so a new template needs a deployment first. Close Vesktop, then run
 `enabledThemes` and `transparent` in `~/.config/vesktop/settings/settings.json`
 (a `.voluta-backup` copy is kept). Vesktop has no Linux toggle for
 transparency, and it rewrites that file on exit, so the target refuses to edit
-it while Vesktop runs. Start Vesktop afterward. The sidebar uses 90% opacity (`e6`) and the chat body 60% (`99`).
+it while Vesktop runs. Start Vesktop afterward. The sidebar uses 90% opacity (`e6`) and the chat body 50% (`80`).
 Cards, inputs, menus, and modals stay opaque.
 The publisher replaces the extracted background with the resolved base.
 Discord renames its CSS variables and classes often, so the template sets both
