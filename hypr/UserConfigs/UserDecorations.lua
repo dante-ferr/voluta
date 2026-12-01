@@ -40,9 +40,11 @@ hl.config({
         blur = {
             enabled = true,
             special = true, -- Blur background behind special workspace
-            -- A light frost behind the launcher. Larger kernels washed the
-            -- wallpaper out; size 1 was invisible.
-            size = 3,
+            -- A light frost behind the launcher and the translucent Karere
+            -- chat. Larger kernels washed the wallpaper out; size 1 was
+            -- invisible. Keep passes at 1: extra passes add blur buffers,
+            -- and the NVIDIA host has run out of video memory before.
+            size = 5,
             passes = 1,
             new_optimizations = true,
             -- Windows are opaque by rule, so this only reaches translucent

@@ -95,7 +95,7 @@ class ThemeTests(unittest.TestCase):
 
     def test_karere_canvas_is_translucent_and_content_opaque(self):
         text = (ROOT / "wallust/templates/colors-karere.css").read_text()
-        self.assertIn("--voluta-glass: {{background}}26;", text)
+        self.assertIn("--voluta-glass: {{background}}47;", text)
         self.assertIn("--WDS-app-wash: var(--voluta-glass) !important;", text)
         self.assertIn("--WDS-systems-chat-background-wallpaper: transparent !important;", text)
         self.assertIn("--voluta-canvas: {{background}};", text)

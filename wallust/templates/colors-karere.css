@@ -2,7 +2,7 @@
  *
  * karere-custom-css injects this file and reloads it while the app is open.
  * WhatsApp paints from --WDS-* variables on .color-refresh / .dark, so those
- * names are set with !important. The app wash layers append a6 (15% opacity)
+ * names are set with !important. The app wash layers append 47 (28% opacity; the chat list uses cc, 80%)
  * to the shared background, and the chat wallpaper layer is clear so layers do
  * not stack. The patched karere-custom-css build (translucent-web-view.patch)
  * keeps that alpha, so the desktop shows through. Text, bubbles, the composer,
@@ -25,7 +25,7 @@
     color-scheme: dark;
 
     --voluta-canvas: {{background}};
-    --voluta-glass: {{background}}26;
+    --voluta-glass: {{background}}47;
     --voluta-glass-side: {{background}}cc;
     --voluta-ink: {{ink}};
     --voluta-muted: color-mix(in oklab, {{ink}} 82%, {{background}});
