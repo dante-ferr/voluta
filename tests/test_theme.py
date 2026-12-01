@@ -103,7 +103,7 @@ class ThemeTests(unittest.TestCase):
         self.assertIn("--WDS-surface-default: var(--voluta-raised) !important;", text)
         self.assertIn("[data-id] *", text)
         self.assertIn("div:has(> .x1g5lz36) {", text)
-        self.assertIn("drop-shadow(2px 0 0 var(--voluta-sent-line))", text)
+        self.assertIn("drop-shadow(0 4px 5px var(--voluta-sent-shadow))", text)
         self.assertIn("--WDS-systems-bubble-surface-outgoing: var(--voluta-out) !important;", text)
         self.assertIn("--WDS-content-default: var(--voluta-ink) !important;", text)
         self.assertIn("--WDS-content-default-RGB: {{ink | rgb}} !important;", text)

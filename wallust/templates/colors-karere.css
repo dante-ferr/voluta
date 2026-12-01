@@ -130,19 +130,16 @@ body,
     --WDS-systems-bubble-surface-system: var(--voluta-raised) !important;
 }
 
-/* Sent-message outline. The tail arrows are separate SVG siblings of the
- * bubble, so a box-shadow cannot reach them: outline the whole bubble+tail
- * silhouette with chained drop-shadows instead. Tails overlap their bubble by
- * 1px so the translucent chat does not show a seam between them. .x1g5lz36 and
- * .x1ew7x2d are WhatsApp's generated sent/received bubble classes; if they are
- * renamed the outline and overlap simply stop applying. */
+/* Sent-message shadow. The tail arrows are separate SVG siblings of the
+ * bubble, so a box-shadow cannot reach them: shadow the whole bubble+tail
+ * silhouette with a drop-shadow filter instead. The color is the palette base,
+ * not a fixed black. Tails overlap their bubble by 1px so the translucent chat
+ * does not show a seam between them. .x1g5lz36 and .x1ew7x2d are WhatsApp's
+ * generated sent/received bubble classes; if they are renamed the shadow and
+ * overlap simply stop applying. */
 div:has(> .x1g5lz36) {
-    --voluta-sent-line: color-mix(in oklab, var(--voluta-ink) 40%, var(--voluta-canvas));
-    filter:
-        drop-shadow(2px 0 0 var(--voluta-sent-line))
-        drop-shadow(-2px 0 0 var(--voluta-sent-line))
-        drop-shadow(0 2px 0 var(--voluta-sent-line))
-        drop-shadow(0 -2px 0 var(--voluta-sent-line));
+    --voluta-sent-shadow: color-mix(in oklab, var(--voluta-canvas) 85%, transparent);
+    filter: drop-shadow(0 4px 5px var(--voluta-sent-shadow));
 }
 
 span:has(+ .x1g5lz36) {
