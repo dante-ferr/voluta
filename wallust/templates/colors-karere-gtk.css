@@ -176,3 +176,26 @@ separator,
 scrollbar trough {
     background-color: @voluta_line;
 }
+
+/* Karere paints the page with alpha (translucent custom.css over the patched
+ * build, which tags its window with .karere). Clear the opaque fills above so
+ * the desktop shows behind the web view. The header bar stays opaque. */
+window.karere:not(.chromium),
+window.karere.background:not(.chromium),
+window.karere toolbarview,
+window.karere stack,
+window.karere viewport,
+window.karere .background:not(popover):not(menu):not(headerbar) {
+    background-color: transparent;
+    background-image: none;
+}
+
+/* The header bar and its toolbar strip stay solid over the translucent view. */
+window.karere headerbar:not(.chromium),
+window.karere .titlebar:not(.chromium),
+window.karere toolbarview > .top-bar,
+window.karere toolbarview > .top-bar headerbar,
+window.karere toolbarview > revealer > .top-bar {
+    background-color: @voluta_bg;
+    background-image: none;
+}

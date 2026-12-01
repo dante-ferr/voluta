@@ -2,9 +2,12 @@
  *
  * karere-custom-css injects this file and reloads it while the app is open.
  * WhatsApp paints from --WDS-* variables on .color-refresh / .dark, so those
- * names are set with !important. The chat wallpaper and the app wash use the
- * shared opaque background. Text, bubbles, the composer, headers, and controls
- * stay opaque. This sheet never sets a fractional opacity on those nodes.
+ * names are set with !important. The app wash layers append a6 (15% opacity)
+ * to the shared background, and the chat wallpaper layer is clear so layers do
+ * not stack. The patched karere-custom-css build (translucent-web-view.patch)
+ * keeps that alpha, so the desktop shows through. Text, bubbles, the composer,
+ * headers, and controls stay opaque. Stock builds paint the same layers over
+ * black, which is a darker, not a broken, look.
  *
  * The shared background publisher then replaces the extracted background with
  * the resolved base. The accent stays put.
@@ -22,6 +25,8 @@
     color-scheme: dark;
 
     --voluta-canvas: {{background}};
+    --voluta-glass: {{background}}26;
+    --voluta-glass-side: {{background}}cc;
     --voluta-ink: {{ink}};
     --voluta-muted: color-mix(in oklab, {{ink}} 82%, {{background}});
     --voluta-accent: {{accent}};
@@ -30,15 +35,15 @@
     --voluta-in: color-mix(in oklab, {{ink}} 9%, {{background}});
     --voluta-out: color-mix(in oklab, {{accent}} 28%, {{background}});
 
-    /* Large canvases. Opaque shared background. */
-    --WDS-systems-chat-background-wallpaper: var(--voluta-canvas) !important;
+    /* Large canvases. Translucent shared background. */
+    --WDS-systems-chat-background-wallpaper: transparent !important;
     --WDS-systems-chat-background-wallpaper-RGB: {{background | rgb}} !important;
     --WDS-systems-chat-foreground-wallpaper: transparent !important;
-    --WDS-background-wash-plain: var(--voluta-canvas) !important;
+    --WDS-background-wash-plain: var(--voluta-glass) !important;
     --WDS-background-wash-plain-RGB: {{background | rgb}} !important;
-    --WDS-background-wash-inset: var(--voluta-canvas) !important;
+    --WDS-background-wash-inset: var(--voluta-glass) !important;
     --WDS-background-wash-inset-RGB: {{background | rgb}} !important;
-    --WDS-app-wash: var(--voluta-canvas) !important;
+    --WDS-app-wash: var(--voluta-glass) !important;
     --WDS-app-wash-RGB: {{background | rgb}} !important;
 
     /* Opaque surfaces, type, and controls. */
@@ -78,7 +83,38 @@ html,
 body,
 #app,
 .app-wrapper-web {
-    background-color: {{background}} !important;
+    background-color: transparent !important;
     background-image: none !important;
     color: {{ink}};
+}
+
+/* WhatsApp redefines the wallpaper variable on #main itself and paints the
+ * chat list through surface variables, so overriding variables on :root is not
+ * enough. Paint each big layer directly with ONE translucent fill, and clear
+ * the layers stacked above or below it (stacking would turn 65% into near
+ * opaque). The .x10l6tqk wallpaper dimmer and .x1280gxy list wrappers are
+ * generated class names: if WhatsApp renames them they fall back to opaque. */
+.two {
+    background-color: transparent !important;
+}
+
+#main {
+    background-color: var(--voluta-glass) !important;
+}
+
+#side {
+    background-color: var(--voluta-glass-side) !important;
+}
+
+#pane-side,
+#pane-side > div,
+#pane-side > div > div,
+#side header,
+#side .x1280gxy {
+    background-color: transparent !important;
+}
+
+#main .x10l6tqk {
+    background-color: transparent !important;
+    background-image: none !important;
 }

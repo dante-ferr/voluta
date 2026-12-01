@@ -93,12 +93,14 @@ class ThemeTests(unittest.TestCase):
         self.assertIn("--accent-bg-color: @imperium_accent;", text)
         self.assertIn("background-color: @imperium_bg;", text)
 
-    def test_karere_canvas_is_opaque(self):
+    def test_karere_canvas_is_translucent_and_content_opaque(self):
         text = (ROOT / "wallust/templates/colors-karere.css").read_text()
-        self.assertIn("--WDS-systems-chat-background-wallpaper: var(--voluta-canvas) !important;", text)
+        self.assertIn("--voluta-glass: {{background}}26;", text)
+        self.assertIn("--WDS-app-wash: var(--voluta-glass) !important;", text)
+        self.assertIn("--WDS-systems-chat-background-wallpaper: transparent !important;", text)
         self.assertIn("--voluta-canvas: {{background}};", text)
-        self.assertIn("background-color: {{background}} !important;", text)
-        self.assertNotIn("{{background}}a6", text)
+        self.assertIn("background-color: transparent !important;", text)
+        self.assertIn("--WDS-surface-default: var(--voluta-raised) !important;", text)
         self.assertIn("--WDS-content-default: var(--voluta-ink) !important;", text)
         self.assertIn("--WDS-content-default-RGB: {{ink | rgb}} !important;", text)
         self.assertIn("--primary: var(--voluta-ink) !important;", text)
@@ -118,6 +120,7 @@ class ThemeTests(unittest.TestCase):
         self.assertNotIn(".voluta headerbar", gtk)
         self.assertNotIn("window.voluta-canvas", gtk)
         self.assertNotIn("opacity:", gtk)
+        self.assertIn("window.karere:not(.chromium),", gtk)
 
     def test_vesktop_follows_the_shared_background(self):
         template = (ROOT / "wallust/templates/colors-vesktop.css").read_text()

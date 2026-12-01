@@ -3,6 +3,7 @@ import configparser
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -222,11 +223,30 @@ def quickshell_works():
     return result.returncode == 0
 
 
+def karere_overlay_current():
+    """True when the installed karere-custom-css is at least the overlay's release.
+
+    The overlay PKGBUILD carries local patches (such as translucent rendering),
+    so an older install of the same package must be rebuilt, not skipped.
+    """
+    pkgbuild = ROOT / 'packaging/karere/PKGBUILD'
+    try:
+        text = pkgbuild.read_text()
+        wanted = re.search(r'^pkgver=(\S+)', text, re.M).group(1) + '-' + re.search(r'^pkgrel=(\S+)', text, re.M).group(1)
+        have = subprocess.run(['pacman', '-Q', 'karere-custom-css'], capture_output=True, text=True)
+        if have.returncode:
+            return False
+        return subprocess.run(['vercmp', have.stdout.split()[1], wanted], capture_output=True, text=True).stdout.strip() in ('0', '1')
+    except (OSError, AttributeError, IndexError):
+        return True
+
+
 def missing_packages(settings):
     wallust = wallust_binary()
     return [pkg for pkg in package_list(settings)
             if (not wallust if pkg == 'wallust-git' else
                 not quickshell_works() if pkg == 'quickshell' else
+                not karere_overlay_current() if pkg == 'karere-custom-css' else
                 subprocess.run(['pacman', '-T', pkg], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode)]
 
 

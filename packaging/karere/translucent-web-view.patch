@@ -1,0 +1,24 @@
+--- a/src/web_view.rs
++++ b/src/web_view.rs
+@@ -1963,7 +1963,7 @@
+             let mut s = shared.lock();
+ 
+             unsafe {
+-                gl::ClearColor(0.0, 0.0, 0.0, 1.0);
++                gl::ClearColor(0.0, 0.0, 0.0, 0.0);
+                 gl::Clear(gl::COLOR_BUFFER_BIT);
+ 
+                 // GPU path: import the pending DMA-BUF to the accel texture. (gpu-osr)
+--- a/src/window.rs
++++ b/src/window.rs
+@@ -166,6 +166,10 @@
+             self.parent_constructed();
+             let window = self.obj();
+ 
++            // Lets the shared GTK user sheet target this window alone, e.g.
++            // `window.karere` to paint the window translucent.
++            window.add_css_class("karere");
++
+             // Development builds get the striped Adwaita "devel" headerbar.
+             if PROFILE == "development" {
+                 window.add_css_class("devel");

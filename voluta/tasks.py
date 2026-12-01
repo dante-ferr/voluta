@@ -45,6 +45,8 @@ def run(name, argument=None):
         elif name == "karere":
             _run(VOLUTA, "feature", "enable", "karere")
             _run(VOLUTA, "deps")
+            # Wallust renders from the deployed templates, so ship them first.
+            _run(VOLUTA, "update")
             refresh_theme()
             print("karere-custom-css replaces stock karere and loads ~/.config/karere/custom.css.\n"
                   "Reopen Karere if it was already running.")

@@ -156,9 +156,18 @@ already installed, the installer removes that conflicting package first and
 keeps files in your home directory. Wallust writes the file
 from `wallust/templates/colors-karere.css` on every palette refresh. The package
 reloads the file while Karere is open. The chat list, conversation canvas,
-bubbles, composer, headers, menus, icons, and text use opaque palette colors.
-The sheet does not set a fractional `opacity` on those nodes. Upstream Karere
-does not load this file (it avoids WhatsApp Web injection).
+and app wash use the base at 15% (chat panel, `26`) and 80% (chat list, `cc`) opacity, so the desktop
+shows through; Hyprland blurs it like any translucent surface. Bubbles, the
+composer, headers, menus, icons, and text stay opaque. Upstream Karere does not
+load this file (it avoids WhatsApp Web injection).
+
+Translucency also needs a small source patch,
+`packaging/karere/translucent-web-view.patch`, applied by `make karere`. Karere
+draws CEF's frames in a `GtkGLArea`, which drops alpha unless `has_alpha` is set
+and clears to opaque black. The patch enables alpha, clears to transparent, and
+tags the window with a `karere` class so the GTK sheet can clear that window's
+fill without touching other apps. A stock or older `karere-custom-css` build
+still works but draws the 65% layers over black.
 
 Wallust also writes `wallust/templates/colors-karere-gtk.css` to
 `~/.config/gtk-4.0/gtk.css` and `~/.config/gtk-3.0/gtk.css`. That sheet is the

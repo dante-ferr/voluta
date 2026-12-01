@@ -13,7 +13,7 @@
 
 pkgname=karere-custom-css
 pkgver=4.3.5
-pkgrel=5
+pkgrel=7
 pkgdesc="Karere with optional custom.css live reload"
 arch=('x86_64')
 url="https://github.com/riccardomarotti/karere"
@@ -91,11 +91,13 @@ source=(
     "karere::git+https://github.com/riccardomarotti/karere.git#commit=${_commit}"
     "cef-${_cef_ver}.zip::https://github.com/tobagin/karere/releases/download/cef-${_cef_ver}-proprietary-codecs/cef_binary_${_cef_ver}%2B${_cef_hash}%2Bchromium-${_cef_chromium}_linux64_minimal.zip"
     "fix-compile-resources-types.patch"
+    "translucent-web-view.patch"
 )
 
 sha256sums=(
     'SKIP'
     '3d64f6fac8911a368ffa415e3ee53d002cbd792866f08ed6578dae1e252cbac8'
+    'SKIP'
     'SKIP'
 )
 
@@ -105,6 +107,12 @@ prepare() {
     # glib-build-tools 0.22 + rustc 1.94: the resource-path array must be &str.
     if grep -Fq '&[&out_ui, "data/ui", "data"]' build.rs; then
         patch -Np1 -i "$srcdir/fix-compile-resources-types.patch"
+    fi
+
+    # Let the GL view keep CEF's alpha so a translucent custom.css shows the
+    # desktop. Without it GtkGLArea is always opaque.
+    if grep -Fq 'gl::ClearColor(0.0, 0.0, 0.0, 1.0);' src/web_view.rs; then
+        patch -Np1 -i "$srcdir/translucent-web-view.patch"
     fi
 
     # cef-rs expects CEF_PATH to point to a flattened/exported CEF tree.

@@ -7,7 +7,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 cache=${XDG_CACHE_HOME:-$HOME/.cache}/voluta/karere-custom-css
 rm -rf "$cache"
 mkdir -p "$cache"
-cp "$here/PKGBUILD" "$here/fix-compile-resources-types.patch" "$cache/"
+cp "$here/PKGBUILD" "$here"/*.patch "$cache/"
 cd "$cache"
 
 makepkg -s --noconfirm
