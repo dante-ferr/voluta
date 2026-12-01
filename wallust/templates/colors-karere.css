@@ -118,3 +118,14 @@ body,
     background-color: transparent !important;
     background-image: none !important;
 }
+
+/* WhatsApp redefines the bubble surface variables on the message elements, so
+ * the :root values above never reach them. Re-declare them on every message
+ * row and descendant. Bubbles stay opaque; only their palette color changes. */
+[data-id],
+[data-id] * {
+    --WDS-systems-bubble-surface-incoming: var(--voluta-in) !important;
+    --WDS-systems-bubble-surface-outgoing: var(--voluta-out) !important;
+    --WDS-systems-bubble-surface-overlay: var(--voluta-raised) !important;
+    --WDS-systems-bubble-surface-system: var(--voluta-raised) !important;
+}

@@ -101,6 +101,8 @@ class ThemeTests(unittest.TestCase):
         self.assertIn("--voluta-canvas: {{background}};", text)
         self.assertIn("background-color: transparent !important;", text)
         self.assertIn("--WDS-surface-default: var(--voluta-raised) !important;", text)
+        self.assertIn("[data-id] *", text)
+        self.assertIn("--WDS-systems-bubble-surface-outgoing: var(--voluta-out) !important;", text)
         self.assertIn("--WDS-content-default: var(--voluta-ink) !important;", text)
         self.assertIn("--WDS-content-default-RGB: {{ink | rgb}} !important;", text)
         self.assertIn("--primary: var(--voluta-ink) !important;", text)
