@@ -130,16 +130,29 @@ body,
     --WDS-systems-bubble-surface-system: var(--voluta-raised) !important;
 }
 
-/* Sent-message shadow. The tail arrows are separate SVG siblings of the
- * bubble, so a box-shadow cannot reach them: shadow the whole bubble+tail
- * silhouette with a drop-shadow filter instead. The color is the palette base,
- * not a fixed black. Tails overlap their bubble by 1px so the translucent chat
+/* Message outline and shadow. The tail arrows are separate SVG siblings of the
+ * bubble, so a box-shadow cannot reach them: filter the whole bubble+tail
+ * silhouette instead. Chained CSS drop-shadows cannot draw an outline on every
+ * side (the later negative offsets hide the earlier positive ones), so an SVG
+ * filter dilates the alpha by 1px for the line, then casts the shadow. Colors
+ * are the palette ink and base; the publisher moves the base triplet with the
+ * shared background. Tails overlap their bubble by 1px so the translucent chat
  * does not show a seam between them. .x1g5lz36 and .x1ew7x2d are WhatsApp's
- * generated sent/received bubble classes; if they are renamed the shadow and
- * overlap simply stop applying. */
+ * generated sent/received bubble classes; if they are renamed the outline,
+ * shadow and overlap simply stop applying. */
 div:has(> .x1g5lz36) {
-    --voluta-sent-shadow: color-mix(in oklab, var(--voluta-canvas) 85%, transparent);
-    filter: drop-shadow(0 4px 5px var(--voluta-sent-shadow));
+    filter: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg'><filter id='sent' x='-30%' y='-120%' width='160%' height='340%' color-interpolation-filters='sRGB'><feMorphology in='SourceAlpha' operator='dilate' radius='1' result='d'/><feFlood flood-color='rgb({{ink | rgb}})' flood-opacity='.4'/><feComposite in2='d' operator='in' result='line'/><feMerge result='shape'><feMergeNode in='line'/><feMergeNode in='SourceGraphic'/></feMerge><feDropShadow in='shape' dx='0' dy='4' stdDeviation='2.5' flood-color='rgb({{background | rgb}})' flood-opacity='.85'/></filter></svg>#sent");
+}
+
+/* Received messages: same outline, a subtler shadow than sent ones. */
+div:has(> .x1ew7x2d) {
+    filter: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg'><filter id='received' x='-30%' y='-120%' width='160%' height='340%' color-interpolation-filters='sRGB'><feMorphology in='SourceAlpha' operator='dilate' radius='1' result='d'/><feFlood flood-color='rgb({{ink | rgb}})' flood-opacity='.4'/><feComposite in2='d' operator='in' result='line'/><feMerge result='shape'><feMergeNode in='line'/><feMergeNode in='SourceGraphic'/></feMerge><feDropShadow in='shape' dx='0' dy='2' stdDeviation='1.5' flood-color='rgb({{background | rgb}})' flood-opacity='.55'/></filter></svg>#received");
+}
+
+/* Sharp bubble corners, like the rest of the desktop (rounding = 0). */
+.x1g5lz36,
+.x1ew7x2d {
+    border-radius: 0 !important;
 }
 
 span:has(+ .x1g5lz36) {
@@ -148,4 +161,13 @@ span:has(+ .x1g5lz36) {
 
 span:has(+ .x1ew7x2d) {
     transform: translateX(1px);
+}
+
+/* Everything is sharp, as in the rest of the desktop, except profile pictures:
+ * images and their immediate wrappers keep their shape. Pseudo-elements count
+ * too (quote bars and bubble tails). */
+*:not(:has(> img)):not(:has(> * > img)):not(img):not(canvas),
+*::before,
+*::after {
+    border-radius: 0 !important;
 }
