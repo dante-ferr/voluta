@@ -44,7 +44,7 @@ hl.config({
             -- chat. Larger kernels washed the wallpaper out; size 1 was
             -- invisible. Keep passes at 1: extra passes add blur buffers,
             -- and the NVIDIA host has run out of video memory before.
-            size = 5,
+            size = 7,
             passes = 1,
             new_optimizations = true,
             -- Windows are opaque by rule, so this only reaches translucent
