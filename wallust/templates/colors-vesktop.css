@@ -40,7 +40,14 @@
     --voluta-selected: color-mix(in oklab, {{accent}} 22%, transparent);
     --voluta-line: color-mix(in oklab, {{ink}} 14%, {{background}});
     --voluta-line-soft: color-mix(in oklab, {{ink}} 9%, transparent);
-    --voluta-radius: 12px;
+
+    /* Square the design tokens. --radius-round stays for true circles. */
+    --radius-xs: 0px;
+    --radius-sm: 0px;
+    --radius-md: 0px;
+    --radius-lg: 0px;
+    --radius-xl: 0px;
+    --radius-xxl: 0px;
 
     /* Nested layers stay clear. Only the sidebar and chat roots paint the glass,
        because stacked 65% layers compound to an opaque window. */
@@ -181,16 +188,10 @@ body,
     border-color: var(--voluta-line-soft) !important;
 }
 
-/* Rounded panels and inputs, as in the Dolphin and Limusic themes. */
+/* Raised panels and inputs. */
 [class*="channelTextArea_"],
 [class*="textArea_"] {
-    border-radius: var(--voluta-radius);
     background-color: var(--voluta-raised);
-}
-
-[class*="searchBar_"],
-[class*="search_"] [class*="DraftEditor"] {
-    border-radius: var(--voluta-radius);
 }
 
 [class*="layer_"] [class*="menu_"],
@@ -199,7 +200,6 @@ body,
 [class*="tooltip_"] {
     background-color: var(--voluta-overlay) !important;
     border: 1px solid var(--voluta-line);
-    border-radius: var(--voluta-radius);
 }
 
 /* Selected channel and server states follow the accent. */
@@ -220,7 +220,6 @@ body,
 /* Thin, palette-colored scrollbars. */
 ::-webkit-scrollbar-thumb {
     background-color: var(--voluta-line) !important;
-    border-radius: 8px;
 }
 
 ::-webkit-scrollbar-track {
@@ -234,4 +233,27 @@ body,
 [class*="divider_"] [class*="content_"],
 [class*="dividerContent_"] {
     color: var(--voluta-muted) !important;
+}
+
+/* Sharp corners everywhere. The exclusions are shapes meant to read as circles:
+ * avatars and their rings, status dots, count badges, radios and spinners.
+ * Most avatars are cut by an SVG mask, which border-radius does not touch. */
+*:not(
+    [class*="avatar" i],
+    [class*="status" i][class*="dot" i],
+    [class*="dot_"],
+    [class*="numberBadge_"],
+    [class*="radio" i],
+    [class*="spinner" i],
+    [style*="border-radius: 50%"]
+),
+*::before,
+*::after,
+::-webkit-scrollbar-thumb {
+    border-radius: 0 !important;
+}
+
+/* Server icons are rounded squares drawn by an SVG mask, not by a radius. */
+[class*="guilds_"] foreignObject {
+    mask: none !important;
 }

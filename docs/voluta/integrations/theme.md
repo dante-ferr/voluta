@@ -134,6 +134,8 @@ so a new template needs a deployment first. Close Vesktop, then run
 transparency, and it rewrites that file on exit, so the target refuses to edit
 it while Vesktop runs. Start Vesktop afterward. The sidebar uses 90% opacity (`e6`) and the chat body 50% (`80`).
 Cards, inputs, menus, and modals stay opaque.
+Corners are square. Avatars, status dots, count badges, radios and spinners stay
+round, and server icons lose their SVG mask.
 The publisher replaces the extracted background with the resolved base.
 Discord renames its CSS variables and classes often, so the template sets both
 the old and new variable names and matches classes by prefix.
