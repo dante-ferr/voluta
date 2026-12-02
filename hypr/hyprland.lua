@@ -56,9 +56,9 @@ if settings_ok and settings.initialized then
     for _, monitor in ipairs(settings.monitors or {}) do hl.monitor(monitor) end
     for _, workspace in ipairs(settings.workspaces or {}) do hl.workspace_rule(workspace) end
     -- Only monitors that carry Waybar get the tighter top gap; others stay uniform.
-    if settings.waybar_output then
-        hl.workspace_rule({ workspace = "m[" .. settings.waybar_output .. "]", gaps_out = { top = 6, right = 20, bottom = 20, left = 20 } })
-    end
+    -- Without waybar_output, Waybar is on every monitor ("s[false]": all non-special).
+    local bar_selector = settings.waybar_output and ("m[" .. settings.waybar_output .. "]") or "s[false]"
+    hl.workspace_rule({ workspace = bar_selector, gaps_out = { top = 6, right = 20, bottom = 20, left = 20 } })
 end
 
 -- Capitaine is an Xcursor theme. Apply the resolved preference on every reload;

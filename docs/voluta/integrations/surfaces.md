@@ -120,6 +120,11 @@ left, top, right, bottom. Waybar's exclusive zone is the top entry on this
 desktop, so a 4px Waybar top margin, a 34px bar, and a 6px top gap put
 the grid's top edge at 44px.
 
+Monitors that carry Waybar use a 6px top window gap, matching Waybar's top
+margin, so the space above and below the bar is equal. With `waybar_output` set
+the rule covers only that monitor and the others keep the uniform grid; when it
+is null, Waybar is on every monitor and so is the rule.
+
 | Anchor | Screen position |
 | --- | --- |
 | Left | `inset.left` |
