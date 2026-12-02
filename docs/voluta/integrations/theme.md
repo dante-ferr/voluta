@@ -156,7 +156,7 @@ already installed, the installer removes that conflicting package first and
 keeps files in your home directory. Wallust writes the file
 from `wallust/templates/colors-karere.css` on every palette refresh. The package
 reloads the file while Karere is open. The chat list, conversation canvas,
-and app wash use the base at 28% (chat panel, `47`) and 80% (chat list, `cc`) opacity, so the desktop
+and app wash use the base at 38% (chat panel, `61`) and 80% (chat list, `cc`) opacity, so the desktop
 shows through; Hyprland blurs it like any translucent surface. Bubbles, the
 composer, headers, menus, icons, and text stay opaque. Upstream Karere does not
 load this file (it avoids WhatsApp Web injection).
