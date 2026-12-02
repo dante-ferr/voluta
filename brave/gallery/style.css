@@ -33,12 +33,12 @@ h2 { margin: 0; font-family: "Noto Serif Display", "Noto Serif", Georgia, serif;
 .study-footer { display: flex; align-items: center; gap: 14px; color: var(--muted); font-size: 8px; letter-spacing: .13em; }
 .short-rule { flex: 1; height: 1px; background: var(--line); }
 .artwork { position: relative; margin: 0; min-height: 450px; padding: 24px 24px 58px; display: flex; min-width: 0; }
-.artwork-mat { position: relative; flex: 1; overflow: hidden; background: var(--raised); clip-path: polygon(18px 0, 100% 0, 100% calc(100% - 18px), calc(100% - 18px) 100%, 0 100%, 0 18px); }
+.artwork-mat { position: relative; min-height: 440px; flex: 1; overflow: hidden; background: var(--raised); clip-path: polygon(18px 0, 100% 0, 100% calc(100% - 18px), calc(100% - 18px) 100%, 0 100%, 0 18px); }
 .artwork-atmosphere { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0; }
 .artwork-mat::before, .artwork-mat::after { content: ""; position: absolute; pointer-events: none; opacity: 0; }
 .artwork-mat::before { inset: 0; background: radial-gradient(ellipse at var(--light-x, 50%) var(--light-y, 50%), color-mix(in srgb, var(--fg) 18%, transparent), transparent 65%); mix-blend-mode: screen; }
 .artwork-mat::after { inset: -35%; background: linear-gradient(112deg, transparent 30%, color-mix(in srgb, var(--accent) 10%, transparent) 43%, color-mix(in srgb, var(--fg) 22%, transparent) 49%, transparent 61%); mix-blend-mode: screen; }
-#wallpaper { width: 100%; height: 100%; object-fit: cover; object-position: center; display: block; min-height: 440px; max-height: calc(100vh - 220px); }
+#wallpaper { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center; display: block; }
 #wallpaper[hidden] { display: none; }
 .architectural-frame { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
 .architectural-frame path { fill: none; vector-effect: non-scaling-stroke; }
@@ -51,7 +51,8 @@ h2 { margin: 0; font-family: "Noto Serif Display", "Noto Serif", Georgia, serif;
 figcaption { position: absolute; bottom: 22px; left: 30px; right: 30px; display: flex; justify-content: space-between; color: var(--muted); gap: 20px; font-size: 8px; letter-spacing: .12em; }
 figcaption { align-items: center; }
 #artwork-caption { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#edit-artwork { flex-shrink: 0; padding: 2px 0; font-size: 10px; letter-spacing: .04em; }
+#edit-artwork { margin-left: auto; padding: 7px 12px; font: inherit; font-size: 10px; letter-spacing: .08em; color: var(--fg); background: transparent; border: 1px solid var(--line); cursor: pointer; }
+#edit-artwork:hover, #edit-artwork:focus-visible { border-color: var(--accent); background: var(--bg); }
 .bottom-rule { grid-column: 1 / -1; height: 1px; margin-top: 10px; background: linear-gradient(to right,var(--accent) 0 12%,var(--line) 12% 100%); }
 dialog { background: var(--bg); color: var(--fg); width: min(500px, calc(100vw - 32px)); border: 1px solid var(--muted); padding: 30px; box-shadow: 0 0 0 6px var(--bg), 0 0 0 7px var(--line); }
 dialog::backdrop { background: color-mix(in srgb, var(--bg) 84%, transparent); }
@@ -84,9 +85,8 @@ dialog { max-height: calc(100vh - 40px); overflow-y: auto; }
   .search-panel { padding: 18px; }
   .search-panel label { margin-bottom: 12px; }
   .artwork { min-height: 0; }
-  #wallpaper { min-height: 320px; max-height: calc(100vh - 180px); }
 }
-@media (max-width: 650px) { .gallery { grid-template-columns: 1fr; grid-template-rows: auto; } .masthead { min-height: 48px; } .study { padding: 24px 12px; } .artwork { min-height: 360px; } #wallpaper { height: 370px; min-height: 0; } .edition { font-size: 10px; } h1 { font-size: 90px; } }
+@media (max-width: 650px) { .gallery { grid-template-columns: 1fr; grid-template-rows: auto; } .masthead { min-height: 48px; } .study { padding: 24px 12px; } .artwork { min-height: 360px; } .edition { font-size: 10px; } h1 { font-size: 90px; } }
 @keyframes arrive { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes unveil { from { opacity: 0; } to { opacity: 1; } }
 @keyframes inscribe { from { stroke-dasharray: 1000; stroke-dashoffset: 1000; } to { stroke-dasharray: 1000; stroke-dashoffset: 0; } }
@@ -116,3 +116,7 @@ dialog { max-height: calc(100vh - 40px); overflow-y: auto; }
   .place, .quiet-button, .search-row button { transition: border-color 160ms, background-color 160ms, transform 180ms; }
   .place:hover { transform: translateY(-2px); }
 }
+
+#cava { position: absolute; left: 0; bottom: 0; width: 100%; height: 18vh; pointer-events: none; z-index: 0; opacity: .85; }
+.study { position: relative; padding-bottom: calc(18vh + 12px); }
+.study > :not(#cava) { position: relative; z-index: 1; }

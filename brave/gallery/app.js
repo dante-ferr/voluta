@@ -1,6 +1,7 @@
 import { DEFAULT_LINKS, address, shortcut, safeLinks, framePath } from './logic.mjs';
 import { readArtwork, writeArtwork, validateImage } from './artwork.mjs';
 import { mountArtworkMotion } from './motion.mjs';
+import { mountCava } from './cava.mjs';
 
 const $ = id => document.getElementById(id);
 let links = DEFAULT_LINKS;
@@ -196,6 +197,7 @@ $('shortcut-form').addEventListener('submit', async event => {
 
 const artwork = document.querySelector('.artwork');
 mountArtworkMotion(artwork);
+mountCava($('cava'));
 new ResizeObserver(() => {
   const { width, height } = artwork.getBoundingClientRect();
   const frame = artwork.querySelector('svg');

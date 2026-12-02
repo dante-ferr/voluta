@@ -30,6 +30,10 @@ launcher=("${BRAVE:-brave}")
 if [[ -z ${BRAVE:-} && -f $here/groups.py ]]; then
     launcher=(python3 "$here/groups.py" run)
 fi
+# Feed Gallery's spectrum from system audio; the bridge is a no-op when cava is missing or it already runs.
+if command -v cava > /dev/null && [[ -f $here/cava-bridge.py ]]; then
+    python3 "$here/cava-bridge.py" > /dev/null 2>&1 &
+fi
 exec "${launcher[@]}" --user-data-dir="$profile" \
     --disable-features=DisableLoadExtensionCommandLineSwitch \
     --load-extension="$list" "$@"

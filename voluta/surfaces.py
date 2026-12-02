@@ -22,7 +22,7 @@ ASSETS = ('panel-frame.svg', 'big-angel-box.svg', 'launcher-vignette.svg',
           'small-corner-tl.svg', 'small-corner-br.svg',
           'medium-corner-tl.svg', 'medium-corner-br.svg',
           'big-corner-tl.svg', 'big-corner-br.svg')
-GALLERY_FILES = ('manifest.json', 'index.html', 'style.css', 'app.js', 'logic.mjs', 'artwork.mjs', 'motion.mjs')
+GALLERY_FILES = ('manifest.json', 'index.html', 'style.css', 'app.js', 'logic.mjs', 'artwork.mjs', 'motion.mjs', 'cava.mjs')
 GALLERY_ORNAMENTS = ('big-corner-tl.svg', 'big-corner-br.svg')
 SELECTOR_FRAME = Path('wallust/assets/big-angel-box.png')
 SELECTOR_SIZE = (1152, 1024)  # Matches the centered slot in rofi/selector-frame.rasi.

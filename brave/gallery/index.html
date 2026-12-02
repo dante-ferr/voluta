@@ -10,7 +10,7 @@
 </head>
 <body>
   <main class="gallery">
-    <header class="masthead"><img class="mark" src="generated/voluta-mark.svg" alt="" width="30" height="16"><span class="wordmark">VOLUTA</span><span class="edition">Gallery</span></header>
+    <header class="masthead"><img class="mark" src="generated/voluta-mark.svg" alt="" width="30" height="16"><span class="wordmark">VOLUTA</span><span class="edition">Gallery</span><button id="edit-artwork" type="button">Change artwork</button></header>
     <section class="study" aria-label="New tab">
       <div class="time-block"><p id="date" class="eyebrow"></p><h1><time id="clock"></time></h1></div>
       <form id="search-form" class="search-panel cut-panel" role="search">
@@ -21,6 +21,7 @@
         <div class="section-heading"><h2 id="places-title">Places</h2><button id="edit-shortcuts" class="quiet-button" type="button">Edit</button></div>
         <nav id="shortcuts" aria-label="Shortcuts"></nav>
       </section>
+      <canvas id="cava" aria-hidden="true"></canvas>
       <footer class="study-footer"><span id="year"></span><span class="short-rule" aria-hidden="true"></span></footer>
     </section>
     <figure class="artwork">
@@ -28,7 +29,7 @@
       <svg class="architectural-frame" aria-hidden="true"><path class="outer-edge" pathLength="1000"></path><path class="inner-edge" pathLength="1000"></path><path class="travelling-edge" pathLength="1000"></path></svg>
       <img class="ornament ornament-tl" src="generated/big-corner-tl.svg" alt="">
       <img class="ornament ornament-br" src="generated/big-corner-br.svg" alt="">
-      <figcaption><span id="artwork-caption">THE CURRENT WALLPAPER</span><button id="edit-artwork" class="quiet-button" type="button">Artwork</button></figcaption>
+      <figcaption><span id="artwork-caption">THE CURRENT WALLPAPER</span></figcaption>
     </figure>
     <div class="bottom-rule" aria-hidden="true"></div>
   </main>

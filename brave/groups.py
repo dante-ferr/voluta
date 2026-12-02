@@ -160,7 +160,16 @@ def live():
     return 0 if reply.startswith('ok') else 1
 
 
+def start_cava_bridge():
+    # Gallery's spectrum reads system audio through this local bridge; it is a no-op when already running.
+    bridge = Path(__file__).resolve().with_name('cava-bridge.py')
+    if bridge.is_file() and shutil.which('cava'):
+        subprocess.Popen([sys.executable, str(bridge)], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                         stderr=subprocess.DEVNULL, start_new_session=True)
+
+
 def run(arguments):
+    start_cava_bridge()
     try:
         executable = brave_groups.ensure()
     except (OSError, ValueError) as error:
