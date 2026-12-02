@@ -67,6 +67,14 @@ def refresh_running(child, inode, state):
     return f'ok {sum(counts.values())} sites'
 
 
+def bind_socket(path):
+    server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    server.bind(str(path))
+    server.listen(4)
+    server.settimeout(0.5)
+    return server
+
+
 def supervise(executable, command, environment):
     """Run Brave as a child so its colors can change live, then mirror its exit.
 
@@ -90,6 +98,7 @@ def supervise(executable, command, environment):
             server.bind(str(path))
     server.listen(4)
     server.settimeout(0.5)
+    inode_of_socket = os.stat(path).st_ino
     where = brave_groups.paths()
     try:
         current = json.loads(where['stamp'].read_text())['slots']
@@ -109,6 +118,19 @@ def supervise(executable, command, environment):
         if done:
             status = os.waitstatus_to_exitcode(result)
             break
+        # systemd-tmpfiles ages out idle files under /run/user, sockets included,
+        # which leaves a live supervisor unreachable. Bind again when it is gone.
+        try:
+            intact = os.stat(path).st_ino == inode_of_socket
+        except OSError:
+            intact = False
+        if not intact:
+            try:
+                server.close()
+                server = bind_socket(path)
+                inode_of_socket = os.stat(path).st_ino
+            except OSError:
+                pass
         try:
             connection, _address = server.accept()
         except (socket.timeout, OSError):
