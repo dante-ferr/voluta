@@ -176,3 +176,20 @@ span:has(+ .x1ew7x2d) {
 *::after {
     border-radius: 0 !important;
 }
+
+/* Profile pictures are circles, so their outline rings (pseudo-elements and
+ * overlay wrappers around the image) must be circles too, not squares. */
+#side :has(> img)::before,
+#side :has(> img)::after,
+#side :has(> * > img)::before,
+#side :has(> * > img)::after,
+#side [style*="width"][style*="height"]::before,
+#side [style*="width"][style*="height"]::after,
+#side img + *,
+#side img + *::before,
+#side img + *::after,
+#side :has(+ img),
+#side :has(+ img)::before,
+#side :has(+ img)::after {
+    border-radius: 50% !important;
+}
