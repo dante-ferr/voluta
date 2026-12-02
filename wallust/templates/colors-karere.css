@@ -164,10 +164,14 @@ span:has(+ .x1ew7x2d) {
     transform: translateX(1px);
 }
 
-/* Everything is sharp, as in the rest of the desktop, except profile pictures:
- * images and their immediate wrappers keep their shape. Pseudo-elements count
- * too (quote bars and bubble tails). */
-*:not(:has(> img)):not(:has(> * > img)):not(img):not(canvas),
+/* Everything is sharp, as in the rest of the desktop, except what is meant to
+ * be a circle. CSS cannot read a computed radius, so circles are recognised by
+ * what they are: images and their wrappers, avatars (WhatsApp sizes them with
+ * an inline width and height, which also covers initial-letter avatars),
+ * unread/count badges, the labelled icon buttons (nav rail, composer) and
+ * WhatsApp's own circular-clip class combo (.x1c9tyrk.xeusxvb.x1pahc9y) and the 40px nav circles.
+ * Pseudo-elements count too (quote bars, bubble tails). */
+*:not(img):not(canvas):not(:has(> img)):not(:has(> * > img)):not([style*="width"][style*="height"]):not([style*="width"][style*="height"] *):not([aria-label*="unread" i]):not([aria-label*="unread" i] *):not([aria-label*="não lida" i]):not([aria-label*="não lida" i] *):not(button[aria-label]):not(button[aria-label] *):not(.x1c9tyrk.xeusxvb.x1pahc9y):not(.x1n2onr6.x1vqgdyp.x100vrsf),
 *::before,
 *::after {
     border-radius: 0 !important;

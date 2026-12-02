@@ -40,6 +40,12 @@ headerbar.default-decoration:not(.chromium) {
     padding: 2px 8px;
 }
 
+/* Unfocused windows must not draw a dark stroke or shadow behind text. */
+*:backdrop, *:backdrop * {
+    text-shadow: none;
+    -gtk-icon-shadow: none;
+}
+
 headerbar:not(.chromium):backdrop,
 .titlebar:not(.chromium):backdrop {
     background-color: @voluta_bg;
@@ -190,12 +196,6 @@ window.karere .background:not(popover):not(menu):not(headerbar) {
     background-image: none;
 }
 
-/* The header bar and its toolbar strip stay solid over the translucent view. */
-window.karere headerbar:not(.chromium),
-window.karere .titlebar:not(.chromium),
-window.karere toolbarview > .top-bar,
-window.karere toolbarview > .top-bar headerbar,
-window.karere toolbarview > revealer > .top-bar {
 /* GTK creates the compositor's background-effect object for every window but
  * requests no blur region unless the CSS asks for a backdrop filter. Without
  * it Hyprland blurs nothing behind this window. Only window.karere asks. */
@@ -203,6 +203,21 @@ window.karere:not(.chromium) {
     backdrop-filter: blur(24px);
 }
 
+/* The header bar and its toolbar strip stay solid over the translucent view. */
+window.karere headerbar:not(.chromium),
+window.karere .titlebar:not(.chromium),
+window.karere toolbarview > .top-bar,
+window.karere toolbarview > .top-bar headerbar,
+window.karere toolbarview > revealer > .top-bar {
     background-color: @voluta_bg;
     background-image: none;
+}
+
+/* Sharp corners everywhere except profile pictures (libadwaita avatars). */
+window.karere *:not(avatar):not(.avatar) {
+    border-radius: 0;
+}
+
+window.karere {
+    border-radius: 0;
 }
