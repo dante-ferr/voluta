@@ -126,6 +126,7 @@ class ThemeTests(unittest.TestCase):
         self.assertNotIn("window.voluta-canvas", gtk)
         self.assertNotIn("opacity:", gtk)
         self.assertIn("window.karere:not(.chromium),", gtk)
+        self.assertIn("backdrop-filter: blur(24px);", gtk)
 
     def test_vesktop_follows_the_shared_background(self):
         template = (ROOT / "wallust/templates/colors-vesktop.css").read_text()

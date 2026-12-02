@@ -196,6 +196,13 @@ window.karere .titlebar:not(.chromium),
 window.karere toolbarview > .top-bar,
 window.karere toolbarview > .top-bar headerbar,
 window.karere toolbarview > revealer > .top-bar {
+/* GTK creates the compositor's background-effect object for every window but
+ * requests no blur region unless the CSS asks for a backdrop filter. Without
+ * it Hyprland blurs nothing behind this window. Only window.karere asks. */
+window.karere:not(.chromium) {
+    backdrop-filter: blur(24px);
+}
+
     background-color: @voluta_bg;
     background-image: none;
 }

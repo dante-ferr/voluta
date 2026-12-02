@@ -169,6 +169,14 @@ tags the window with a `karere` class so the GTK sheet can clear that window's
 fill without touching other apps. A stock or older `karere-custom-css` build
 still works but draws the 65% layers over black.
 
+Blur behind Karere is requested by the GTK sheet, not by Hyprland. GTK creates
+the compositor's `ext_background_effect` object for every window but sends no
+blur region unless the CSS asks for a `backdrop-filter`, so Hyprland blurred
+nothing behind the window. `window.karere` therefore sets
+`backdrop-filter: blur(24px)`, which makes GTK send the region; the strength is
+still Hyprland's global `decoration.blur` (Hyprland has no per-window blur
+size), so only Karere gains blur and other apps are unchanged.
+
 Wallust also writes `wallust/templates/colors-karere-gtk.css` to
 `~/.config/gtk-4.0/gtk.css` and `~/.config/gtk-3.0/gtk.css`. That sheet is the
 global GTK user stylesheet: flat header bars, menus, preferences, and controls
