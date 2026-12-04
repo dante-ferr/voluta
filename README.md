@@ -53,6 +53,10 @@ make update     # later: deploy files and install packages for enabled features
 make doctor     # report missing packages and optional apps
 ```
 
+When Wallust templates, their config, or SVG sources changed, the update also
+renders them again with the current wallpaper, so a pulled style change applies
+without `make theme`.
+
 `make install` without flags does the same package step as `make update`.
 `voluta install --skip-deps` deploys files only and remembers that choice, so a
 later `voluta feature enable` will not install packages until you run

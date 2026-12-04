@@ -213,6 +213,30 @@ class DeploymentTests(unittest.TestCase):
                 deploy.install(directory, 'public-test-host', skip_deps=True, no_session_refresh=True)
             publish.assert_called_once()
 
+    def test_changed_templates_render_once_and_retry_after_failure(self):
+        sys.path.insert(0, str(ROOT / 'voluta'))
+        import deploy
+        with patch.dict(os.environ, self.env):
+            config, data, state = deploy.locations()
+            current = data / 'current'
+            template = current / 'wallust/templates/colors-karere.css'
+            for path in (config / 'hypr/wallust/colors-shell.sh',
+                         current / 'hypr/UserScripts/combined_wallust.sh', template):
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text('one')
+            state.mkdir(parents=True, exist_ok=True)
+            with patch.object(deploy.subprocess, 'run') as run:
+                run.return_value.returncode = 1
+                deploy.rerender_templates()
+                run.return_value.returncode = 0
+                deploy.rerender_templates()
+                deploy.rerender_templates()
+                self.assertEqual(run.call_count, 2)
+                self.assertEqual(run.call_args.kwargs['env']['VOLUTA_RENDER_ONLY'], '1')
+                template.write_text('two')
+                deploy.rerender_templates()
+                self.assertEqual(run.call_count, 3)
+
     def test_installed_cli_updates_the_recorded_checkout(self):
         self.run_cli('init')
         self.run_cli('install', '--skip-deps')

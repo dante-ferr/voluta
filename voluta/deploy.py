@@ -891,11 +891,45 @@ def refresh_session(force_frames=False):
         subprocess.run(['hyprctl', 'reload'], check=False)
 
 
+def template_stamp(current):
+    """Identity of the deployed Wallust config, templates, and SVG sources."""
+    root = current / 'wallust'
+    paths = [root / 'wallust.toml', *(root / 'templates').glob('*'), *(root / 'assets').glob('*.svg')]
+    rows = sorted(f'{p.relative_to(root).as_posix()}:{digest(p)}' for p in paths if p.is_file())
+    return hashlib.sha256('\n'.join(rows).encode()).hexdigest()
+
+
+def rerender_templates():
+    """Render changed Wallust templates; publishing alone only patches old output.
+
+    Runs outside the deployment lock, which the surface publisher takes itself.
+    A failed render leaves the stamp unchanged so the next update retries.
+    """
+    config, data, state = locations()
+    current = data / 'current'
+    script = current / 'hypr/UserScripts/combined_wallust.sh'
+    if not (config / 'hypr/wallust/colors-shell.sh').exists() or not script.is_file():
+        return
+    stamp = template_stamp(current)
+    if stamp == load_manifest(state).get('template_stamp'):
+        return
+    env = {**os.environ, 'VOLUTA_RENDER_ONLY': '1'}
+    if subprocess.run(['bash', str(script)], env=env, check=False).returncode != 0:
+        print('Voluta templates changed but did not render; run make theme.', file=sys.stderr)
+        return
+    with deployment_lock():
+        manifest = load_manifest(state)
+        manifest['template_stamp'] = stamp
+        atomic_write(state / 'install.json', manifest)
+
+
 def install(directory, host, skip_deps=False, dry_run=False, no_session_refresh=False):
     if dry_run:
         return _install(directory, host, skip_deps, True)
     with deployment_lock():
         runtime_error = _install(directory, host, skip_deps, False)
+    if runtime_error is None:
+        rerender_templates()
     # Refresh after the lock is released. Frame filtering takes that same lock,
     # and only a deploy that failed before publish still needs it.
     if not no_session_refresh:

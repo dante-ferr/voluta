@@ -48,6 +48,8 @@ exec 9>"$LOCK" || {
 # forever if a previous refresh is stuck.
 if ! flock -w 8 9; then
     echo "combined_wallust: lock busy, leaving $PENDING for the holder" >&2
+    # A render-only caller must know that nothing was rendered.
+    [[ -z ${VOLUTA_RENDER_ONLY:-} ]] || exit 1
     exit 0
 fi
 
@@ -293,6 +295,8 @@ do_refresh() {
     fi
 
     write_waybar_angel_css
+    # The caller reloads the session itself.
+    [[ -z ${VOLUTA_RENDER_ONLY:-} ]] || return 0
     launch_waybar
     # Keep this process's copy of the lock until Brave is notified. Hyprland
     # reload drops an in-flight settings-portal signal, so the theme name has
@@ -314,6 +318,14 @@ do_refresh() {
     ) &
     disown $! 2>/dev/null || true
 }
+
+# Render once and leave queued wallpaper hooks for their own full refresh.
+if [[ -n ${VOLUTA_RENDER_ONLY:-} ]]; then
+    mapfile -t wallpapers < <(resolve_wallpapers)
+    ((${#wallpapers[@]} > 0)) || exit 1
+    do_refresh "${wallpapers[@]}"
+    exit
+fi
 
 # Let rapid per-monitor Walltag hooks settle before sampling the live display set.
 sleep 0.25
