@@ -10,50 +10,57 @@ local conf_path = config .. "/hypr/monitors.conf"
 local probe = io.open(conf_path, "r")
 if probe then probe:close() else conf_path = config .. "/voluta/displays/" .. host .. "/monitors.conf" end
 
+-- nwg-displays writes one base line per output, then option lines such as
+-- `monitor=HDMI-A-1,transform,1`. Merge them so rotation and VRR survive.
+local MODES = { preferred = true, highres = true, highrr = true, maxwidth = true }
+
+local function value(text)
+    return tonumber(text) or text
+end
+
 local f = io.open(conf_path, "r")
 if f then
-    local count = 0
+    local order, monitors = {}, {}
     for raw_line in f:lines() do
         local l = raw_line:gsub("#.*", ""):match("^%s*(.-)%s*$")
-        if l and l:match("^monitor%s*=") then
-            local val = l:match("^monitor%s*=%s*(.*)$")
-            if val and #val > 0 then
-                local parts = {}
-                for part in val:gmatch("([^,]+)") do
-                    table.insert(parts, part:match("^%s*(.-)%s*$"))
-                end
-                if #parts >= 1 then
-                    local output = parts[1]
-                    if parts[2] == "disable" then
-                        hl.monitor({ output = output, disabled = true })
-                    elseif #parts >= 4 then
-                        hl.monitor({
-                            output = output,
-                            mode = parts[2],
-                            position = parts[3],
-                            scale = tonumber(parts[4]) or parts[4],
-                        })
-                    elseif #parts == 3 then
-                        hl.monitor({
-                            output = output,
-                            mode = parts[2],
-                            position = parts[3],
-                        })
-                    else
-                        hl.monitor({
-                            output = output,
-                            mode = parts[2] or "preferred",
-                            position = parts[3] or "auto",
-                            scale = tonumber(parts[4]) or 1.0,
-                        })
-                    end
-                    count = count + 1
-                end
+        local val = l and l:match("^monitor%s*=%s*(.*)$")
+        if val and #val > 0 then
+            local parts = {}
+            for part in (val .. ","):gmatch("([^,]*),") do
+                table.insert(parts, part:match("^%s*(.-)%s*$"))
+            end
+            local output = parts[1] or ""
+            local monitor = monitors[output]
+            if not monitor then
+                monitor = { output = output }
+                monitors[output] = monitor
+                table.insert(order, output)
+            end
+            local mode = parts[2] or ""
+            local first = 2
+            if mode == "disable" then
+                monitor.disabled = true
+                first = #parts + 1
+            elseif mode:match("^%d+x%d+") or MODES[mode] then
+                monitor.mode = mode
+                monitor.position = parts[3] or "auto"
+                monitor.scale = value(parts[4] or "1.0")
+                first = 5
+            end
+            for i = first, #parts - 1, 2 do
+                if parts[i] ~= "" then monitor[parts[i]] = value(parts[i + 1]) end
             end
         end
     end
     f:close()
-    if count > 0 then return end
+    for _, output in ipairs(order) do
+        local monitor = monitors[output]
+        if not monitor.disabled and not monitor.mode then
+            monitor.mode, monitor.position, monitor.scale = "preferred", "auto", monitor.scale or 1.0
+        end
+        hl.monitor(monitor)
+    end
+    if #order > 0 then return end
 end
 
 -- Fallback if monitors.conf is empty
