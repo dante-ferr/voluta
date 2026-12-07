@@ -72,6 +72,7 @@ install the app through `MODULE_PACKAGES`.
 | --- | --- | --- |
 | Limusic | `~/.config/limusic/matugen.css` | Limusic when its wallpaper-palette / Matugen setting is on |
 | Vesktop | `~/.config/vesktop/themes/voluta.theme.css` | Vencord, which reloads the file live once `make vesktop` enables the theme |
+| VS Code | `~/.cache/wallust/colors`, `~/.cache/wallust/colors.json` | The Wallust Theme extension (`saatvik333.wallust-theme`), which regenerates its theme live; `make vscode` installs it and selects it |
 | Karere CSS | `~/.config/karere/custom.css` | Only `karere-custom-css` injects into WhatsApp Web; stock `karere` ignores the file |
 
 If the app is absent, the files are inert. Limusic stays user-installed.

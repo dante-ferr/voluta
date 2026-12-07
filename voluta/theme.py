@@ -185,6 +185,13 @@ def publish(config=None, cache=None, directory=None, host=None):
     edit("karere/custom.css", replace_background)
     edit("gtk-4.0/gtk.css", lambda text: re.sub(re.escape(source_color), color, text, flags=re.IGNORECASE))
     edit("gtk-3.0/gtk.css", lambda text: re.sub(re.escape(source_color), color, text, flags=re.IGNORECASE))
+    # VS Code's Wallust Theme extension lets colors.json special.background override color0.
+    vscode = cache / "wallust/colors.json"
+    if vscode.is_file():
+        data = json.loads(vscode.read_text())
+        if isinstance(data.get("special"), dict):
+            data["special"]["background"] = color
+            changed = write_changed(vscode, json.dumps(data, indent=2) + "\n") or changed
 
     source_hex = "#" + "".join(f"{c:02x}" for c in palette.get("source_bg", palette["bg"]))
     changed = publish_design(

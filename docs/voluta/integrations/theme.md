@@ -124,6 +124,20 @@ Karere’s CSS is always written the same way, but WhatsApp Web injection needs 
 optional `karere` feature. `voluta doctor` reports each app relative to its theme
 file.
 
+VS Code is an external theme-only consumer through the Wallust Theme extension
+(`saatvik333.wallust-theme`). That extension reads fixed paths, so Wallust writes
+`~/.cache/wallust/colors` (16 hex lines, `colors-vscode`) and
+`~/.cache/wallust/colors.json` (`colors-vscode.json`). The publisher stamps the
+resolved base into `special.background`, which the extension uses for color0.
+Without these files the extension reports “Wallust colors file not found”.
+Run `make vscode`: it runs `voluta update`, refreshes the theme, installs the
+extension for each `code`, `code-oss`, `codium` or `cursor` found when missing,
+and sets `workbench.colorTheme` to `Wallust` in that editor's user
+`settings.json` (comments kept, `.voluta-backup` copy kept). Set
+`VOLUTA_VSCODE_THEME="Wallust Bordered"` for the bordered variant. Voluta does
+not install editors. `voluta doctor` lists `vscode` as an optional consumer and
+reports `incomplete` when an editor is installed without the extension.
+
 Vesktop is also an external theme-only consumer. Wallust writes
 `~/.config/vesktop/themes/voluta.theme.css` from `wallust/templates/colors-vesktop.css`,
 and Vencord reloads it on every change. Wallust renders from the deployed tree,

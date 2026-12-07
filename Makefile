@@ -1,7 +1,7 @@
 ROOT := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
 VOLUTA := $(ROOT)/bin/voluta
 
-.PHONY: help init dry-run install update deps doctor apply browser brave-policy brave-launcher brave-colors brave-colors-off karere vesktop theme font-futuristic font-light docs-serve
+.PHONY: help init dry-run install update deps doctor apply browser brave-policy brave-launcher brave-colors brave-colors-off karere vesktop vscode theme font-futuristic font-light docs-serve
 
 help:
 	@printf '%s\n' \
@@ -18,6 +18,7 @@ help:
 		'make brave-colors    Optional: Wallust colors on Brave tab groups (patched copy)' \
 		'make karere      Install karere-custom-css for WhatsApp Web palette injection' \
 		'make vesktop     Deploy, theme, and enable Vesktop transparency' \
+		'make vscode      Wallust palette and Wallust Theme for VS Code' \
 		'make theme       Refresh Wallust consumers' \
 		'make font-light  Light Monaspace UI font (font-futuristic: Oxanium)' \
 		'make docs-serve  Preview docs at http://localhost:3000'
@@ -64,6 +65,9 @@ karere:
 
 vesktop:
 	$(VOLUTA) vesktop
+
+vscode:
+	$(VOLUTA) vscode
 
 theme:
 	$(VOLUTA) theme refresh

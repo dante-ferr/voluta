@@ -70,6 +70,15 @@ wlogout.target = '~/.config/wlogout/wallust/colors-wlogout.css'
 limusic.template = 'colors-limusic.css'
 limusic.target = '~/.config/limusic/matugen.css'
 
+# The Wallust Theme extension for VS Code (saatvik333.wallust-theme) watches
+# these two fixed cache paths; Voluta's theme publisher then stamps the resolved
+# background into colors.json.
+vscode_colors.template = 'colors-vscode'
+vscode_colors.target = '~/.cache/wallust/colors'
+
+vscode_json.template = 'colors-vscode.json'
+vscode_json.target = '~/.cache/wallust/colors.json'
+
 # Vencord watches the Vesktop themes directory and reloads this file live.
 vesktop.template = 'colors-vesktop.css'
 vesktop.target = '~/.config/vesktop/themes/voluta.theme.css'

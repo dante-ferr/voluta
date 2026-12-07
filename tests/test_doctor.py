@@ -30,6 +30,29 @@ class DoctorTests(unittest.TestCase):
         self.assertIn('voluta feature enable karere', report['note'])
         self.assertFalse(report['injector_installed'])
 
+    def vscode(self, *, extension):
+        spec = next(item for item in deploy.THEME_ONLY_CONSUMERS if item['name'] == 'vscode')
+        cache = self.root / 'cache'
+        (cache / 'wallust').mkdir(parents=True)
+        (cache / 'wallust/colors').write_text('#000000\n' * 16)
+        home = self.root / 'home'
+        if extension:
+            (home / '.vscode/extensions/saatvik333.wallust-theme-1.1.1').mkdir(parents=True)
+        with patch.dict('os.environ', {'XDG_CACHE_HOME': str(cache)}), \
+             patch.object(deploy.Path, 'home', return_value=home), \
+             patch.object(deploy, 'package_installed', return_value=False), \
+             patch.object(deploy, 'any_binary_present', return_value=True):
+            return deploy.theme_only_consumer_status(spec, self.config)
+
+    def test_vscode_reads_the_cache_and_needs_the_extension(self):
+        report = self.vscode(extension=False)
+        self.assertTrue(report['theme_present'])
+        self.assertEqual(report['status'], 'incomplete')
+        self.assertIn('make vscode', report['note'])
+
+    def test_vscode_ready_with_extension(self):
+        self.assertEqual(self.vscode(extension=True)['status'], 'ready')
+
     def test_limusic_ready_when_installed_and_themed(self):
         theme = self.config / 'limusic/matugen.css'
         theme.parent.mkdir(parents=True)

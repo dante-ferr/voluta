@@ -36,6 +36,16 @@ class ThemeTests(unittest.TestCase):
     def publish(self):
         return theme.publish(self.config, self.cache, self.settings, "test-host")
 
+    def test_vscode_colors_json_gets_the_resolved_background(self):
+        path = self.cache / "wallust/colors.json"
+        path.parent.mkdir(parents=True)
+        path.write_text('{"special": {"background": "#0A1515", "foreground": "#80BAED"}, "colors": {}}')
+        self.publish()
+        data = json.loads(path.read_text())
+        self.assertNotEqual(data["special"]["background"].lower(), "#0a1515")
+        self.assertEqual(data["special"]["foreground"], "#80BAED")
+        self.assertFalse(self.publish() and json.loads(path.read_text()) != data)
+
     def test_default_outputs_share_rgb_and_preserve_accents_and_alpha(self):
         gtk = self.write("hypr/wallust/colors-gtk.css", "@define-color imperium_source_bg #0A1515;\n@define-color imperium_bg #0A1515;\n")
         css = self.write("waybar/wallust/colors-waybar.css", "@define-color background #0A1515;\n@define-color background-alt rgba(10,21,21,0.25);\n@define-color color0 #0A1515;\n")

@@ -51,7 +51,29 @@ THEME_ONLY_CONSUMERS = (
         'theme_missing_note': 'Vesktop is installed but ~/.config/vesktop/themes/voluta.theme.css is missing; close Vesktop and run make vesktop.',
         'ready_note': 'Vesktop is installed; if colors or transparency are missing, close Vesktop and run make vesktop.',
     },
+    {
+        'name': 'vscode',
+        # The Wallust Theme extension reads fixed cache paths, not ~/.config.
+        'theme_root': 'cache',
+        'theme': 'wallust/colors',
+        'packages': ('code', 'visual-studio-code-bin', 'vscodium', 'vscodium-bin', 'cursor-bin'),
+        'binaries': ('code', 'code-oss', 'codium', 'cursor'),
+        'extension': 'saatvik333.wallust-theme',
+        'extension_dirs': ('.vscode', '.vscode-oss', '.cursor'),
+        'inactive_note': 'Theme file present; install VS Code yourself. Voluta does not install editors.',
+        'theme_missing_note': 'VS Code is installed but ~/.cache/wallust/colors is missing; run make vscode.',
+        'incomplete_note': 'The Wallust Theme extension (saatvik333.wallust-theme) is not installed; run make vscode.',
+        'ready_note': 'The Wallust Theme extension follows Wallust; select the Wallust color theme or run make vscode.',
+    },
 )
+
+
+def extension_installed(spec):
+    """True when any VS Code-family editor has the spec's extension unpacked."""
+    home = Path.home()
+    return any(
+        any((home / folder / 'extensions').glob(spec['extension'] + '-*'))
+        for folder in spec['extension_dirs'])
 
 
 def locations():
@@ -265,13 +287,18 @@ def any_binary_present(names):
 
 
 def theme_only_consumer_status(spec, config, *, feature_enabled=False):
-    theme_path = config / spec['theme']
+    root = config
+    if spec.get('theme_root') == 'cache':
+        root = Path(os.environ.get('XDG_CACHE_HOME', Path.home() / '.cache'))
+    theme_path = root / spec['theme']
     theme_present = theme_path.is_file()
     packages = spec['packages']
     binaries = spec['binaries']
     app_installed = any_package_installed(packages) or any_binary_present(binaries)
     injector_names = spec.get('injector_packages') or ()
     injector_installed = True if not injector_names else any_package_installed(injector_names)
+    if spec.get('extension'):
+        injector_installed = extension_installed(spec)
     if not app_installed:
         status = 'inactive'
         note = spec['inactive_note'] if theme_present else (
@@ -297,6 +324,8 @@ def theme_only_consumer_status(spec, config, *, feature_enabled=False):
         'status': status,
         'note': note,
     }
+    if spec.get('extension'):
+        report['extension_installed'] = injector_installed
     if injector_names:
         report['injector_installed'] = injector_installed
         report['injector_packages'] = list(injector_names)
