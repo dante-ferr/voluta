@@ -12,7 +12,8 @@ generated="$config/wallust/assets/generated"
 for name in session-frame.png session-glass.png session-content.json; do
     [ -f "$generated/$name" ] && cp "$generated/$name" "$assets/"
 done
-PYTHONPATH="$root/voluta" python3 - "$root" "$config" "$assets" <<'PY'
+# Arch python-pillow; Homebrew/Conda python3 on PATH often lacks PIL.
+PYTHONPATH="$root/voluta" /usr/bin/python3 - "$root" "$config" "$assets" <<'PY'
 import sys
 from pathlib import Path
 root, config, assets = map(Path, sys.argv[1:])
