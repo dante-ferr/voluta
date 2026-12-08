@@ -56,6 +56,13 @@ chrome_alpha = 191
 stripe_alpha = 40
 ```
 
+## Wallpaper restore
+
+Startup runs `walltag --restore --no-post-command`, then builds one palette from
+the wallpapers on all active displays. Walltag keeps each display's wallpaper in
+`{wallpaper_root}/.walltag/state.json` and restores them separately. This needs
+Walltag 0.1.4 or newer; older releases save only one image.
+
 ## Background
 
 `source` selects Wallust's `background` or `color0` through `color15`. `darken`
