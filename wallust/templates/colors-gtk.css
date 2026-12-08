@@ -27,6 +27,11 @@ headerbar.header-bar.titlebar.chromium:backdrop, menubar.chromium:backdrop {
     background-color: @imperium_bg;
     color: @imperium_muted;
 }
+/* Unfocused windows must not draw a dark stroke or shadow behind text. */
+.chromium, .chromium *, .chromium:backdrop, .chromium:backdrop * {
+    text-shadow: none;
+    -gtk-icon-shadow: none;
+}
 /* Selected tab text is GetFgColor("label"). Inactive tab text is
  * headerbar.header-bar.titlebar label.title. The global user sheet must not
  * set those, or its higher priority keeps the previous ink. */
