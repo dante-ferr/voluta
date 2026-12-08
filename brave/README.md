@@ -83,6 +83,7 @@ The optional Gallery extension adds a framed wallpaper, clock, chamfered search
 panel and editable shortcuts. It reuses the shared palette and corner ornaments.
 Load the published copy under `~/.local/share/voluta/gallery` through **Load
 unpacked** after enabling the browser feature and publishing the palette.
+Short vertical tab rows (`voluta/brave_tabs.py`) come with the same patched copy.
 Tab-group colors are handled by Prismwing: stock Brave gets the nearest of its nine colors, and the optional patched copy (`make brave-colors`, `groups.py`, `voluta/brave_groups.py`) shows exact palette colors.
 
 See [Brave with Prismwing and Gallery](../docs/voluta/integrations/brave.md) for

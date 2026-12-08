@@ -18,7 +18,7 @@ help:
 		'make browser     Enable Brave/Prismwing/Gallery publishing' \
 		'make brave-policy    Optional: hide Brave Rewards, Wallet, VPN and Leo (sudo)' \
 		'make brave-launcher  Optional: Voluta Brave entry with extensions preloaded' \
-		'make brave-colors    Optional: Wallust colors on Brave tab groups (patched copy)' \
+		'make brave-colors    Optional: patched Brave: Wallust tab groups, short vertical tabs' \
 		'make karere      Install karere-custom-css for WhatsApp Web palette injection' \
 		'make vesktop     Deploy, theme, and enable Vesktop transparency' \
 		'make vscode      Wallust palette and Wallust Theme for VS Code' \

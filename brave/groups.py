@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Launch Brave with the Wallust palette on its tab groups.
+"""Launch Brave with the Wallust palette on its tab groups and shorter vertical tab rows.
 
   run [args...]   start Brave (patched copy when available, stock otherwise)
   live            recolor the running patched Brave to the current palette
@@ -40,7 +40,7 @@ def flag_list():
 def notify(message):
     print(f'voluta-brave: {message}', file=sys.stderr)
     if shutil.which('notify-send'):
-        subprocess.run(['notify-send', '-a', 'Voluta', 'Brave group colors', message], check=False)
+        subprocess.run(['notify-send', '-a', 'Voluta', 'Brave patches', message], check=False)
 
 
 def socket_path():
@@ -171,9 +171,9 @@ def start_cava_bridge():
 def run(arguments):
     start_cava_bridge()
     try:
-        executable = brave_groups.ensure()
+        executable = brave_groups.ensure(warn=notify)
     except (OSError, ValueError) as error:
-        notify(f'using stock Brave colors ({error})')
+        notify(f'using stock Brave ({error})')
         executable = None
     if executable is None:
         os.execv(STOCK, [STOCK, *arguments])
@@ -220,7 +220,7 @@ def main(argv):
     if command == 'live':
         return live()
     if command == 'prepare':
-        executable = brave_groups.ensure()
+        executable = brave_groups.ensure(warn=notify)
         print(executable if executable else 'stock')
         return 0 if executable else 1
     if command == 'install':

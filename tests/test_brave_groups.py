@@ -11,6 +11,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'voluta'))
 import brave_groups
+import brave_tabs
 
 PALETTE = ['#180518', '#956054', '#5D1D47', '#9E6696', '#984B5D', '#8A9566', '#904428', '#DA8A6D', '#E4BCAD']
 
@@ -118,6 +119,42 @@ class FalsePositiveTests(unittest.TestCase):
             self.assertIn(jump, patched)
             self.assertIn(names, patched)
             self.assertNotIn(mov, patched)
+
+
+# The three places in Brave's code, with arbitrary bytes where the pattern allows any.
+TAB_CODE = {
+    'height': bytes.fromhex('488b75d089f083c02041bfffffff7f70034189c7'),
+    'gap': bytes.fromhex('837f1000428d443e040f45c64883c748'),
+    'icons': bytes.fromhex('bf2a000000e80a0b0c0d4139c70f8cba000000488b8b000600004885c9'),
+}
+
+
+class TabRowTests(unittest.TestCase):
+    def build(self, tmp, code):
+        layout = Layout(tmp)
+        (layout.source / 'brave').write_bytes(fake_brave() + code)
+        warnings = []
+        patched = brave_groups.ensure(layout.source, layout.where, warnings.append).read_bytes()
+        return patched[-len(code):], warnings
+
+    def test_rows_shrink_and_icons_stay(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            patched, warnings = self.build(tmp, b''.join(TAB_CODE.values()))
+        expected = dict(TAB_CODE)
+        expected['height'] = expected['height'].replace(b'\x83\xc0\x20', bytes([0x83, 0xC0, brave_tabs.ROW_HEIGHT]))
+        expected['gap'] = expected['gap'].replace(b'\x3e\x04', bytes([0x3E, brave_tabs.ROW_GAP]))
+        expected['icons'] = expected['icons'].replace(bytes.fromhex('0f8cba000000'), b'\x90' * 6)
+        self.assertEqual(patched, b''.join(expected.values()))
+        self.assertEqual(warnings, [])
+
+    def test_a_moved_or_repeated_place_leaves_all_rows_stock(self):
+        for code in (TAB_CODE['height'] + TAB_CODE['gap'],
+                     b''.join(TAB_CODE.values()) + TAB_CODE['icons']):
+            with tempfile.TemporaryDirectory() as tmp:
+                patched, warnings = self.build(tmp, code)
+            self.assertEqual(patched, code)
+            self.assertEqual(len(warnings), 1)
+            self.assertIn('icons', warnings[0])
 
 
 class OverlayTests(unittest.TestCase):
@@ -272,7 +309,7 @@ class LauncherTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             layout = Layout(tmp, copies=1)
             result = self.run_launcher(tmp, layout, '#!/bin/sh\necho stock "$@"\n')
-            self.assertIn('notified: using stock Brave colors', result.stdout)
+            self.assertIn('notified: using stock Brave (', result.stdout)
             self.assertIn('stock --flag', result.stdout)
 
     def test_success_runs_the_patched_executable(self):

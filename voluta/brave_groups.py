@@ -1,5 +1,7 @@
 """Custom tab-group colors for Brave, taken from the Wallust palette.
 
+The same copy also carries the shorter vertical tab rows (`brave_tabs.py`).
+
 Chromium accepts only nine named group colors and compiles their values into the
 executable. In dark mode the group text, chip fill and underline all derive from
 each color's Google "300" shade. Voluta therefore runs a patched *copy* of
@@ -21,6 +23,8 @@ import re
 import shutil
 import tempfile
 
+import brave_tabs
+
 # Dark-mode "300" shade that Brave compiles in for each recolorable group color.
 SLOTS = (
     ('pink', 'FF8BCB'),
@@ -35,7 +39,7 @@ SLOTS = (
 EXPECTED_SITES = (2, 24)
 MIN_LIGHTNESS = 0.76  # the shade is also the chip's text color on a dark fill
 MIN_CHROMA = 0.04
-STAMP_VERSION = 2  # 2: only real color sites are patched
+STAMP_VERSION = 3  # 3: vertical tab rows
 
 
 def _linear(channel):
@@ -150,11 +154,12 @@ def _argb(color):
     return bytes.fromhex(color)[::-1] + b'\xff'  # little-endian 0xFFRRGGBB
 
 
-def patch_executable(source, destination, slots):
+def patch_executable(source, destination, slots, missing_tabs=None):
     """Copy `source` to `destination` with shades replaced; return sites per color.
 
     Raises ValueError, leaving no destination, if any shade is missing or its
-    count is implausible. The write goes to a temporary file and is renamed, so a
+    count is implausible. Tab-row edits that cannot be placed do not fail the
+    copy; their names are added to `missing_tabs`. The write goes to a temporary file and is renamed, so a
     running browser never sees a half-written executable.
     """
     source, destination = Path(source), Path(destination)
@@ -180,6 +185,9 @@ def patch_executable(source, destination, slots):
             for offsets, replacement in found:
                 for offset in offsets:
                     data[offset:offset + 4] = replacement
+            missing = brave_tabs.apply(data)
+            if missing_tabs is not None:
+                missing_tabs.extend(missing)
             data.flush()
         os.replace(temporary, destination)
         return counts
@@ -302,7 +310,7 @@ def _write_json(path, document):
     os.replace(temporary, path)
 
 
-def ensure(source_directory=None, where=None):
+def ensure(source_directory=None, where=None, warn=lambda message: None):
     """Make the patched executable current; return its path, or None to use stock Brave.
 
     Also publishes `group_slots.json` for Prismwing, naming the executable so the
@@ -320,6 +328,7 @@ def ensure(source_directory=None, where=None):
     overlay = where['overlay']
     executable = overlay / 'brave'
     wanted = {'version': STAMP_VERSION, 'source': _signature(source_executable),
+              'rows': [brave_tabs.ROW_HEIGHT, brave_tabs.ROW_GAP],
               'slots': [{'name': s['name'], 'color': s['color']} for s in slots]}
     try:
         current = json.loads(where['stamp'].read_text())
@@ -327,7 +336,10 @@ def ensure(source_directory=None, where=None):
         current = None
     if current != wanted or not executable.is_file():
         sync_links(source_directory, overlay)
-        patch_executable(source_executable, executable, slots)
+        missing = []
+        patch_executable(source_executable, executable, slots, missing)
+        if missing:
+            warn(f"keeping Brave's vertical tab spacing (not found: {', '.join(missing)})")
         _write_json(where['stamp'], wanted)
     publish_slots(where, executable, wanted['slots'])
     return executable
