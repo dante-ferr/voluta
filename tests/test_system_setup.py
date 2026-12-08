@@ -17,10 +17,16 @@ class SystemSetupTests(unittest.TestCase):
             target = prefix / 'etc/sddm.conf.d/zz-voluta.conf'
             target.parent.mkdir(parents=True)
             target.write_text('[Theme]\nCurrent=old\n')
+            # SDDM reads the main file last, so its theme would override the drop-in.
+            main = prefix / 'etc/sddm.conf'
+            original = '[Theme]\nCurrent=simple\n\n[General]\nInputMethod=qtvirtualkeyboard\n'
+            main.write_text(original)
             command = ['python3', str(ROOT / 'voluta/system_setup.py'), 'sddm', '--root', str(prefix), '--palette', str(palette)]
             subprocess.run(command, check=True, capture_output=True)
             subprocess.run(command, check=True, capture_output=True)
             self.assertEqual(target.read_text(), '[Theme]\nCurrent=voluta\n')
+            self.assertNotIn('\nCurrent=', main.read_text())
+            self.assertIn('InputMethod=qtvirtualkeyboard', main.read_text())
             config = prefix / 'usr/share/sddm/themes/voluta/theme.conf'
             self.assertTrue(config.is_symlink())
             self.assertIn('bgColor=#123456', config.read_text())
@@ -32,6 +38,7 @@ class SystemSetupTests(unittest.TestCase):
                                  (ROOT / 'session-lock/card' / name).read_bytes())
             subprocess.run(command + ['--disable'], check=True, capture_output=True)
             self.assertEqual(target.read_text(), '[Theme]\nCurrent=old\n')
+            self.assertEqual(main.read_text(), original)
 
     def test_rgb_rule_has_exact_id_and_removes_cleanly(self):
         with tempfile.TemporaryDirectory() as directory:

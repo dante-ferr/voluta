@@ -17,6 +17,45 @@ def replace(source, target):
     shutil.copy2(source, target)
 
 
+MAIN_THEME_NOTE = '  # set aside by Voluta; `voluta system-setup sddm --disable` restores it'
+
+
+def release_main_theme(main):
+    """SDDM reads /etc/sddm.conf after sddm.conf.d, so its [Theme] Current wins.
+
+    Comment that key out (keeping a .pre-voluta copy) so the drop-in applies.
+    """
+    if not main.is_file():
+        return False
+    lines = main.read_text().splitlines(keepends=True)
+    section, changed = '', False
+    for index, line in enumerate(lines):
+        stripped = line.strip()
+        if stripped.startswith('[') and stripped.endswith(']'):
+            section = stripped[1:-1].strip()
+        elif section == 'Theme' and stripped.split('=', 1)[0].strip() == 'Current' and '=' in stripped:
+            lines[index] = '# ' + line.rstrip('\n') + MAIN_THEME_NOTE + '\n'
+            changed = True
+    if changed:
+        saved = main.with_name(main.name + '.pre-voluta')
+        if not saved.exists():
+            shutil.copy2(main, saved)
+        main.write_text(''.join(lines))
+    return changed
+
+
+def restore_main_theme(main):
+    if not main.is_file():
+        return
+    text = main.read_text()
+    if MAIN_THEME_NOTE not in text:
+        return
+    lines = [line[2:].replace(MAIN_THEME_NOTE, '') if MAIN_THEME_NOTE in line and line.startswith('# ') else line
+             for line in text.splitlines(keepends=True)]
+    main.write_text(''.join(lines))
+    main.with_name(main.name + '.pre-voluta').unlink(missing_ok=True)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('module', choices=('sddm', 'rgb'))
@@ -48,6 +87,7 @@ def main():
             backup = target.with_name(target.name + '.pre-voluta')
             if backup.exists():
                 shutil.move(backup, target)
+            restore_main_theme(args.root / 'etc/sddm.conf')
             return
         if args.palette is None or not args.palette.is_dir() or not (args.palette / 'theme.conf').is_file():
             raise SystemExit('Run `voluta update` first; SDDM needs the published login packet '
@@ -89,6 +129,8 @@ def main():
         if not target.exists():
             marker.touch()
         target.write_text('[Theme]\nCurrent=voluta\n')
+        if release_main_theme(args.root / 'etc/sddm.conf'):
+            print('Commented out [Theme] Current in /etc/sddm.conf, which overrode sddm.conf.d')
         print('Voluta SDDM theme installed; the running login manager was not restarted')
 
 

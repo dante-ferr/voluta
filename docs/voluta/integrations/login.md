@@ -48,6 +48,11 @@ the user, and links `theme.conf` and `shared/` there. The palette watcher
 mirrors the packet into that directory whenever `login/theme.conf` changes, so
 later palettes reach the greeter without sudo.
 
+It selects the theme with `/etc/sddm.conf.d/zz-voluta.conf`. SDDM reads
+`/etc/sddm.conf` after the drop-ins, so a `[Theme] Current=` key there would
+win; setup comments that key out (keeping `sddm.conf.pre-voluta`) and
+`--disable` restores it.
+
 ## Lock safety
 
 - `LockScreen.sh` holds a runtime flock for the locker's lifetime; `--running`
