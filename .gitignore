@@ -33,3 +33,5 @@ gsimplecal/lib/*.so
 .env
 .env.*
 !.env.example
+
+local/
