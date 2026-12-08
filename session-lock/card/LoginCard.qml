@@ -72,7 +72,7 @@ Item {
     readonly property real u: Math.max(s, 0.8)
     readonly property var user: users.length > 0 ? users[Math.max(0, Math.min(userIndex, users.length - 1))] : ({ name: "", label: "", icon: "" })
     readonly property color muted: Qt.rgba(ink.r, ink.g, ink.b, 0.62)
-    readonly property color faint: Qt.rgba(ink.r, ink.g, ink.b, 0.28)
+    readonly property color faint: Qt.rgba(ink.r, ink.g, ink.b, 0.42)
     readonly property string serif: "Cinzel"
     readonly property string mono: "JetBrains Mono"
     readonly property string glyphs: "JetBrainsMono Nerd Font"

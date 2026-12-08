@@ -98,8 +98,9 @@ def main():
         replace(ROOT / 'sddm/Main.qml', theme / 'Main.qml')
         replace(ROOT / 'sddm/metadata.desktop', theme / 'metadata.desktop')
         # The same card files the session lock imports.
-        for component in sorted((ROOT / 'session-lock/card').glob('*.qml')):
-            replace(component, theme / 'card' / component.name)
+        for component in sorted((ROOT / 'session-lock/card').iterdir()):
+            if component.suffix in ('.qml', '.js'):
+                replace(component, theme / 'card' / component.name)
         uid = int(os.environ.get('SUDO_UID', str(os.getuid())))
         share = args.root / 'var/lib/voluta'
         share.mkdir(parents=True, exist_ok=True)

@@ -14,6 +14,7 @@ import tempfile
 from PIL import Image, ImageChops, ImageDraw, ImageOps
 
 from cli import ROOT, hostname, resolve
+import displays
 from theme import preferred_background, read_palette, write_changed
 
 
@@ -52,6 +53,14 @@ def render(source, palette):
     if '{{' in result:
         raise ValueError('Unrendered surface SVG token')
     return result
+
+
+def lift(color, amount):
+    return tuple(round(c + (255 - c) * amount) for c in color)
+
+
+def mix(a, b, amount):
+    return tuple(round(x + (y - x) * amount) for x, y in zip(a, b))
 
 
 def canvas(svg, width, height):
@@ -260,6 +269,9 @@ LOGIN_DIR = 'login'
 LOGIN_FALLBACK_WALLPAPER = Path('hypr/assets/school-of-athens.jpg')
 LOGIN_SCENE = Path('wallust/assets/scene')
 LOGIN_PORTAL = 'portal'
+# Paintings for the displays that do not carry the login card (see CREDITS.md).
+LOGIN_ART = Path('wallust/assets/login-art')
+LOGIN_ART_NAMES = {'artLandscape': 'landscape.jpg', 'artPortrait': 'portrait.jpg'}
 
 
 def render_palette_sprite(path, palette):
@@ -271,21 +283,85 @@ def render_palette_sprite(path, palette):
     """
     bg, fg = palette['bg'], palette['fg']
     accent = palette.get('2', palette.get('1', fg))
-    lift = lambda color, amount: tuple(round(c + (255 - c) * amount) for c in color)
-    mix = lambda a, b, amount: tuple(round(x + (y - x) * amount) for x, y in zip(a, b))
     stops = ((0, bg), (70, mix(bg, accent, .55)), (150, lift(accent, .25)), (215, mix(accent, fg, .75)), (255, lift(fg, .35)))
-    lookup = []
-    for value in range(256):
-        for (low, start), (high, end) in zip(stops, stops[1:]):
-            if value <= high:
-                lookup.append(mix(start, end, (value - low) / (high - low)))
-                break
+    lookup = palette_ramp(stops)
     with Image.open(path) as original:
         image = original.convert('RGBA')
     luminance = ImageOps.autocontrast(ImageOps.grayscale(image), cutoff=(0, 1))
     tinted = Image.merge('RGB', tuple(luminance.point([color[channel] for color in lookup]) for channel in range(3)))
     tinted.putalpha(image.getchannel('A'))
     return tinted
+
+
+def palette_ramp(stops):
+    """256 colors interpolated between (luminance, color) stops."""
+    lookup = []
+    for value in range(256):
+        for (low, start), (high, end) in zip(stops, stops[1:]):
+            if value <= high:
+                lookup.append(mix(start, end, (value - low) / (high - low)))
+                break
+    return lookup
+
+
+def render_palette_art(path, palette, keep=.2):
+    """Grade a painting with the login scene's tones.
+
+    A fifth of the original paint stays so figures and drapery remain distinct.
+    """
+    bg, fg = palette['bg'], palette['fg']
+    accent = palette.get('2', palette.get('1', fg))
+    second = palette.get('4', accent)
+    stops = ((0, bg), (64, mix(bg, accent, .65)), (128, mix(accent, second, .4)),
+             (200, mix(second, fg, .7)), (255, lift(fg, .35)))
+    lookup = palette_ramp(stops)
+    with Image.open(path) as original:
+        image = original.convert('RGB')
+    luminance = ImageOps.autocontrast(ImageOps.grayscale(image), cutoff=(.5, .5))
+    graded = Image.merge('RGB', tuple(luminance.point([color[channel] for color in lookup]) for channel in range(3)))
+    return Image.blend(graded, image, keep)
+
+
+def publish_login_art(target, palette, art):
+    """Write the graded paintings; returns the packet keys and a content stamp."""
+    values, stamps = {}, []
+    colors = sorted((k, list(v)) for k, v in palette.items())
+    for key, name in LOGIN_ART_NAMES.items():
+        source, output = Path(art) / name, target / f'art-{name}'
+        stamp_file = target / f'.art-{name}-stamp'
+        if not source.is_file():
+            output.unlink(missing_ok=True)
+            stamp_file.unlink(missing_ok=True)
+            values[key] = ''
+            continue
+        stamp = hashlib.sha256(json.dumps([1, colors, source.stat().st_size,
+                                           source.stat().st_mtime_ns]).encode()).hexdigest()
+        if not (output.is_file() and stamp_file.is_file() and stamp_file.read_text() == stamp):
+            with BytesIO() as buffer:
+                render_palette_art(source, palette).save(buffer, format='JPEG', quality=90)
+                write_bytes_changed(output, buffer.getvalue())
+            write_changed(stamp_file, stamp)
+        values[key] = output.name
+        stamps.append(stamp)
+    return values, stamps
+
+
+def readable(color, background, ink, ratio=4.5):
+    """Lift a dim palette color towards the ink until it reads on the background."""
+    def luminance(value):
+        linear = [c / 12.92 if c <= .04045 else ((c + .055) / 1.055) ** 2.4
+                  for c in (channel / 255 for channel in value)]
+        return .2126 * linear[0] + .7152 * linear[1] + .0722 * linear[2]
+
+    def contrast(a, b):
+        high, low = sorted((luminance(a), luminance(b)), reverse=True)
+        return (high + .05) / (low + .05)
+
+    for step in range(11):
+        candidate = mix(color, ink, step / 10)
+        if contrast(candidate, background) >= ratio:
+            break
+    return candidate
 
 
 def portal_opening(frame):
@@ -408,7 +484,8 @@ def login_avatar(home):
     return None
 
 
-def publish_login_packet(assets, palette, wallpaper=None, root=ROOT, home=None):
+def publish_login_packet(assets, palette, wallpaper=None, root=ROOT, home=None,
+                         main_display=None, monitors=None):
     """Write the one packet the SDDM greeter and the session lock both read.
 
     The packet holds palette tokens, the session-menu frame geometry and
@@ -447,12 +524,16 @@ def publish_login_packet(assets, palette, wallpaper=None, root=ROOT, home=None):
         copy_changed(avatar, target / avatar_name)
     else:
         (target / 'avatar').unlink(missing_ok=True)
+    art, art_stamps = publish_login_art(target, palette, root / LOGIN_ART)
+    if main_display is None:
+        main_display = displays.configured_main()
     entry = pwd.getpwuid(os.getuid())
     label = entry.pw_gecos.split(',')[0].strip() or entry.pw_name
     values = {
         'bgColor': hex_color(palette['bg']),
         'fgColor': hex_color(palette['fg']),
-        'accentColor': hex_color(palette.get('2', palette.get('1', palette['fg']))),
+        # The accent letters the heading and field, so it must stay readable.
+        'accentColor': hex_color(readable(palette.get('2', palette.get('1', palette['fg'])), palette['bg'], palette['fg'])),
         'accent2Color': hex_color(palette.get('4', palette.get('1', palette['fg']))),
         'alertColor': hex_color(palette.get('1', palette['fg'])),
         'frame': 'frame.png' if (target / 'frame.png').is_file() else '',
@@ -468,8 +549,10 @@ def publish_login_packet(assets, palette, wallpaper=None, root=ROOT, home=None):
         'avatar': avatar_name,
         'userName': entry.pw_name,
         'userLabel': label,
+        **art,
+        **displays.packet_values(target, main_display, monitors),
     }
-    stamps = [fingerprint]
+    stamps = [fingerprint, *art_stamps]
     for file in ('frame.png', 'glass.png', 'avatar', '.scene-stamp'):
         path = target / file
         stamps.append(f'{path.stat().st_mtime_ns}:{path.stat().st_size}' if path.is_file() else '-')

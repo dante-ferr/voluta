@@ -1,4 +1,5 @@
 """Shared login card: packet publication, greeter mirror and lock wiring."""
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -9,6 +10,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'voluta'))
 
+import displays  # noqa: E402
 import runtime  # noqa: E402
 import surfaces  # noqa: E402
 
@@ -38,7 +40,10 @@ class LoginPacketTests(unittest.TestCase):
         target = surfaces.publish_login_packet(self.assets, PALETTE, self.wallpaper, root=self.root, home=self.home)
         values = conf(target / 'theme.conf')
         self.assertEqual(values['bgColor'], '#040203')
-        self.assertEqual(values['accentColor'], '#8f4d6c')
+        # A dim accent is lifted towards the ink until it reads on the background.
+        accent = tuple(bytes.fromhex(values['accentColor'][1:]))
+        self.assertEqual(accent, surfaces.readable(PALETTE['2'], PALETTE['bg'], PALETTE['fg']))
+        self.assertGreater(accent, PALETTE['2'])
         self.assertEqual(values['accent2Color'], '#820f21')
         self.assertEqual(values['alertColor'], '#8b3b42')
         self.assertEqual((values['contentLeft'], values['contentHeight']), ('121', '575'))
@@ -103,6 +108,53 @@ class LoginPacketTests(unittest.TestCase):
             self.assertEqual(path.stat().st_mode & 0o777, 0o644, path.name)
         self.assertEqual((share / 'theme.conf').read_text(), (source / 'theme.conf').read_text())
         self.assertFalse(runtime.mirror_login_packet(source, self.root / 'missing'))
+
+
+MONITORS = [{'name': 'DP-2', 'model': 'Wide', 'serial': 'A1', 'width': 2560, 'height': 1440, 'transform': 0},
+            {'name': 'HDMI-A-1', 'model': 'LG FULL HD', 'serial': 'B,2', 'width': 1920, 'height': 1080, 'transform': 1}]
+
+
+class LoginDisplayTests(unittest.TestCase):
+    def test_highest_resolution_wins_unless_a_connected_output_is_chosen(self):
+        self.assertEqual(displays.choose(MONITORS[::-1])['name'], 'DP-2')
+        self.assertEqual(displays.choose(MONITORS, 'HDMI-A-1')['name'], 'HDMI-A-1')
+        self.assertEqual(displays.choose(MONITORS, 'DP-9')['name'], 'DP-2')
+
+    def test_packet_carries_paintings_choice_and_rotation(self):
+        with tempfile.TemporaryDirectory() as temp:
+            target = surfaces.publish_login_packet(Path(temp), PALETTE, None, home=Path(temp),
+                                                   main_display='HDMI-A-1', monitors=MONITORS)
+            values = conf(target / 'theme.conf')
+            self.assertEqual((values['mainDisplay'], values['mainModel'], values['mainSerial']),
+                             ('HDMI-A-1', 'LG FULL HD', 'B2'))
+            self.assertEqual(values['rotatedDisplays'], 'HDMI-A-1~LG FULL HD~B2~1')
+            from PIL import Image
+            for key, tall in (('artLandscape', False), ('artPortrait', True)):
+                with Image.open(target / values[key]) as art:
+                    self.assertEqual(art.height > art.width, tall)
+
+    def test_selection_is_a_host_override_that_auto_removes(self):
+        with tempfile.TemporaryDirectory() as temp:
+            env = {**os.environ, 'HOME': temp, 'XDG_CONFIG_HOME': temp + '/config',
+                   'XDG_STATE_HOME': temp + '/state', 'XDG_DATA_HOME': temp + '/data'}
+            env.pop('HYPRLAND_INSTANCE_SIGNATURE', None)
+
+            def voluta(*args):
+                return subprocess.run([sys.executable, str(ROOT / 'voluta/cli.py'), '--host', 'box', *args],
+                                      env=env, capture_output=True, text=True, check=True).stdout
+
+            def chosen():
+                return json.loads(voluta('show')).get('login', {}).get('main_display')
+
+            voluta('init')
+            voluta('login-display', 'set', 'DP-2')
+            self.assertEqual(chosen(), 'DP-2')
+            self.assertIn('DP-2', (Path(temp) / 'config/voluta/hosts/box.toml').read_text())
+            voluta('login-display', 'auto')
+            self.assertIsNone(chosen())
+            # Processes started before an update keep the old schema, so the
+            # public defaults must not introduce the section.
+            self.assertNotIn('login', json.loads((ROOT / 'voluta/defaults.json').read_text()))
 
 
 class LockWiringTests(unittest.TestCase):

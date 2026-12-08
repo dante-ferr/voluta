@@ -5,6 +5,7 @@ import "../session-lock/card"
 // Windowed preview of the shared login/lock screen. Run tools/preview-login.sh.
 //   Tab     switch between the startup greeter and the lock
 //   Enter   (with any text) pretend the password was wrong: shake + flinch
+//   Ctrl+A  show the painting of a secondary display (resize for portrait)
 //   Space   pause / resume the scene motion (when the field is empty)
 //   F11     toggle fullscreen; Escape clears the field, then closes
 Window {
@@ -18,6 +19,8 @@ Window {
     property var conf: ({})
     property string mode: "login"
     property bool motion: true
+    // `tools/preview-login.sh art` starts on the painting.
+    property bool art: Qt.application.arguments.indexOf("art") >= 0
 
     function value(key, fallback) {
         const found = conf[key];
@@ -83,6 +86,16 @@ Window {
         onPowerRequested: id => { message = "Preview: " + id + " not run"; messageIsError = false; }
     }
 
+    ArtPane {
+        anchors.fill: parent
+        visible: win.art
+        landscape: win.file("artLandscape")
+        portrait: win.file("artPortrait")
+        base: win.value("bgColor", "#101014")
+        ink: win.value("fgColor", "#f0e6da")
+        accent: win.value("accentColor", "#b08a5a")
+    }
+
     Timer {
         id: reject
         interval: 700
@@ -91,14 +104,16 @@ Window {
 
     Shortcut { sequence: "Tab"; onActivated: { win.mode = win.mode === "login" ? "lock" : "login"; card.focusInput(); } }
     Shortcut { sequence: "Space"; enabled: card.password === ""; onActivated: win.motion = !win.motion }
+    Shortcut { sequence: "Ctrl+A"; onActivated: win.art = !win.art }
     Shortcut { sequence: "F11"; onActivated: win.visibility = win.visibility === Window.FullScreen ? Window.Windowed : Window.FullScreen }
     Shortcut { sequence: "Escape"; enabled: card.password === ""; onActivated: Qt.quit() }
 
     Text {
+        visible: !win.art
         anchors.left: parent.left
         anchors.bottom: parent.bottom
         anchors.margins: 30
-        text: win.mode + (win.motion ? "" : " · paused") + "   Tab mode · Enter wrong password · Space motion · F11 fullscreen · Esc quit"
+        text: win.mode + (win.motion ? "" : " · paused") + "   Tab mode · Enter wrong password · Space motion · Ctrl+A art · F11 fullscreen · Esc quit"
         color: Qt.rgba(1, 1, 1, 0.45)
         font.family: "JetBrains Mono"
         font.pixelSize: 11

@@ -4,8 +4,10 @@ import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Services.Pam
 import "card"
+import "card/displays.js" as Displays
 
-// Voluta session lock: the SDDM login card on every output, checked by PAM.
+// Voluta session lock: the SDDM login card on the main output and paintings on
+// the others, checked by PAM.
 // Launched only through hypr/scripts/LockScreen.sh, which keeps hyprlock as
 // the fallback when this shell fails to take the lock.
 //
@@ -122,7 +124,19 @@ ShellRoot {
             id: surface
             color: root.value("bgColor", "#101014")
 
+            readonly property bool art: root.file("artLandscape") !== "" && root.file("artPortrait") !== ""
+                && Displays.secondary(Quickshell.screens, surface.screen, root.value("mainDisplay", ""),
+                                      root.value("mainModel", ""), root.value("mainSerial", ""))
+            function takeKeys() {
+                if (surface.art)
+                    keys.item?.forceActiveFocus();
+                else
+                    card.focusInput();
+            }
+            onArtChanged: Qt.callLater(takeKeys)
+
             Backdrop {
+                visible: !surface.art
                 anchors.fill: parent
                 source: root.file("wallpaper")
                 base: root.value("bgColor", "#101014")
@@ -131,10 +145,11 @@ ShellRoot {
 
             LoginCard {
                 id: card
+                visible: !surface.art
                 anchors.centerIn: parent
                 Component.onCompleted: {
                     surfaces.add(card);
-                    card.focusInput();
+                    surface.takeKeys();
                 }
                 Component.onDestruction: surfaces.remove(card)
 
@@ -159,6 +174,40 @@ ShellRoot {
                 password: root.password
                 onPasswordEdited: text => root.password = text
                 onSubmitted: (user, text) => root.submit(text)
+            }
+
+            Loader {
+                anchors.fill: parent
+                active: surface.art
+                sourceComponent: ArtPane {
+                    landscape: root.file("artLandscape")
+                    portrait: root.file("artPortrait")
+                    base: root.value("bgColor", "#101014")
+                    ink: root.value("fgColor", "#f0e6da")
+                    accent: root.value("accentColor", "#b08a5a")
+                }
+            }
+
+            // The compositor may give the keyboard to a painting; what is typed
+            // there goes to the card on the main output.
+            Loader {
+                id: keys
+                active: surface.art
+                onLoaded: item.forceActiveFocus()
+                sourceComponent: TextInput {
+                    readonly property string mirrored: root.password
+                    onMirroredChanged: if (text !== mirrored) text = mirrored
+                    Component.onCompleted: text = mirrored
+                    width: 1
+                    height: 1
+                    opacity: 0
+                    focus: true
+                    echoMode: TextInput.Password
+                    enabled: !(pam.active && !pam.responseRequired)
+                    onTextEdited: root.password = text
+                    onAccepted: if (text.length > 0) root.submit(text)
+                    Keys.onEscapePressed: root.password = ""
+                }
             }
         }
     }

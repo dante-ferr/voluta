@@ -24,4 +24,4 @@ palette['bg'] = preferred_background(palette, config / 'voluta')
 surfaces.publish_login_packet(assets, palette, surfaces.current_wallpaper(config), root)
 PY
 qml=$(command -v qml6 || command -v qml || echo /usr/lib/qt6/bin/qml)
-QML_XHR_ALLOW_FILE_READ=1 exec "$qml" "$root/tools/preview_login.qml" -- "$assets/login"
+QML_XHR_ALLOW_FILE_READ=1 exec "$qml" "$root/tools/preview_login.qml" -- "$@" "$assets/login"

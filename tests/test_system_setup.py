@@ -33,7 +33,7 @@ class SystemSetupTests(unittest.TestCase):
             theme = prefix / 'usr/share/sddm/themes/voluta'
             self.assertEqual((theme / 'shared/frame.png').read_bytes(), b'frame')
             # The greeter imports the very card the session lock draws.
-            for name in ('LoginCard.qml', 'Backdrop.qml'):
+            for name in ('LoginCard.qml', 'Backdrop.qml', 'ArtPane.qml', 'displays.js'):
                 self.assertEqual((theme / 'card' / name).read_bytes(),
                                  (ROOT / 'session-lock/card' / name).read_bytes())
             subprocess.run(command + ['--disable'], check=True, capture_output=True)

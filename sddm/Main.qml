@@ -1,5 +1,7 @@
 import QtQuick
+import QtQuick.Window
 import "card"
+import "card/displays.js" as Displays
 
 // Voluta SDDM greeter. The card and backdrop are the same QML files the
 // session lock uses (session-lock/card), so startup and lock look identical.
@@ -17,6 +19,30 @@ Item {
     function shared(key) {
         const name = String(value(key, ""));
         return name === "" || name.indexOf("/") >= 0 ? "" : Qt.resolvedUrl("shared/" + name);
+    }
+
+    // SDDM loads one copy of this theme per screen. The main screen shows the
+    // card; the others show a painting.
+    readonly property var current: ({ name: Screen.name })
+    readonly property bool art: shared("artLandscape") !== "" && shared("artPortrait") !== ""
+        && Displays.secondary(Qt.application.screens, current, String(value("mainDisplay", "")),
+                              String(value("mainModel", "")), String(value("mainSerial", "")))
+    readonly property int turn: Displays.rotation(Qt.application.screens, current,
+                                                  String(value("rotatedDisplays", "")), width, height)
+
+    // SDDM focuses X's primary screen, which need not be the chosen one.
+    Timer {
+        interval: 400
+        running: true
+        repeat: true
+        property int tries: 0
+        onTriggered: {
+            if (!root.art && Qt.application.screens.length > 1) {
+                root.Window.window?.requestActivate();
+                card.focusInput();
+            }
+            running = ++tries < 4;
+        }
     }
 
     property var users: []
@@ -75,7 +101,15 @@ Item {
         onCountChanged: Qt.callLater(root.collectSessions)
     }
 
+    Item {
+        id: stage
+        anchors.centerIn: parent
+        width: root.turn % 180 === 0 ? root.width : root.height
+        height: root.turn % 180 === 0 ? root.height : root.width
+        rotation: root.turn
+
     Backdrop {
+        visible: !root.art
         anchors.fill: parent
         source: root.shared("wallpaper") !== "" ? root.shared("wallpaper") : Qt.resolvedUrl("Backgrounds/wallpaper.jpg")
         base: root.value("bgColor", "#101014")
@@ -84,6 +118,7 @@ Item {
 
     LoginCard {
         id: card
+        visible: !root.art
         anchors.centerIn: parent
         mode: "login"
         base: root.value("bgColor", "#101014")
@@ -126,6 +161,19 @@ Item {
                 sddm.powerOff();
         }
         Component.onCompleted: focusInput()
+    }
+
+    Loader {
+        anchors.fill: parent
+        active: root.art
+        sourceComponent: ArtPane {
+            landscape: root.shared("artLandscape")
+            portrait: root.shared("artPortrait")
+            base: root.value("bgColor", "#101014")
+            ink: root.value("fgColor", "#f0e6da")
+            accent: root.value("accentColor", "#b08a5a")
+        }
+    }
     }
 
     Connections {

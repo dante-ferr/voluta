@@ -239,7 +239,7 @@ def read(path):
         raise ValueError(f"{path}: {error}") from error
     if not isinstance(data, dict) or type(data.get("version")) is not int or data["version"] != 1:
         raise ValueError(f"{path}: expected settings version 1")
-    unknown = set(data) - {"version", "features", "hyprland", "environment", "apps", "paths", "keybindings", "startup", "monitors", "workspaces", "waybar_output", "dolphin_rhi", "rgb", "appearance"}
+    unknown = set(data) - {"version", "features", "hyprland", "environment", "apps", "paths", "keybindings", "startup", "monitors", "workspaces", "waybar_output", "dolphin_rhi", "rgb", "appearance", "login"}
     if unknown:
         raise ValueError(f"{path}: unknown sections: {', '.join(sorted(unknown))}")
     for section in ("features", "hyprland", "environment", "apps", "paths", "keybindings", "startup", "rgb", "appearance"):
@@ -263,6 +263,12 @@ def read(path):
         raise ValueError(f"{path}: dolphin_rhi must be boolean")
     if data.get("waybar_output") is not None and not isinstance(data["waybar_output"], str):
         raise ValueError(f"{path}: waybar_output must be a connector name or null")
+    login = data.get("login", {})
+    if not isinstance(login, dict) or set(login) - {"main_display"}:
+        raise ValueError(f"{path}: login accepts main_display")
+    name = login.get("main_display")
+    if name is not None and (not isinstance(name, str) or not re.fullmatch(r"[A-Za-z0-9_.-]+", name)):
+        raise ValueError(f"{path}: login.main_display must be a connector name or null")
     validate_appearance(data.get("appearance", {}))
     validate_value(data)
     return data
@@ -425,6 +431,10 @@ def main(argv=None):
     rgb.add_argument("--target", choices=("all", "keyboard", "mouse"))
     rgb.add_argument("--dry-run", action="store_true")
     rgb.add_argument("--force", action="store_true")
+    login_display = commands.add_parser("login-display", help="choose the display that shows the login prompt")
+    login_display.add_argument("action", nargs="?", choices=("list", "set", "auto"), default="list")
+    login_display.add_argument("output", nargs="?", help="connector name for set, e.g. DP-2")
+    login_display.add_argument("--scope", choices=("shared", "host"), default="host")
     check = commands.add_parser("enabled", help="exit 0 if a feature is enabled, 1 if disabled")
     check.add_argument("name", choices=FEATURES)
     check.add_argument("--legacy", action="store_true", help=argparse.SUPPRESS)
@@ -464,6 +474,9 @@ def main(argv=None):
         return 0
     if args.command == "theme" and not args.key:
         raise ValueError("theme set/reset requires a key")
+    if args.command == "login-display":
+        from displays import dispatch
+        return dispatch(args, directory, host)
     if args.command == "rgb":
         from rgb_menu import dispatch
         return dispatch(args, directory, host)
