@@ -11,6 +11,9 @@ Item {
     property color ink: "#f0e6da"
     property color accent: "#b08a5a"
 
+    // Loads the painting before the first frame, for the unlock overlay.
+    property bool immediate: false
+
     readonly property bool tall: height > width
     readonly property real u: Math.min(width, height) / 1080
 
@@ -25,7 +28,7 @@ Item {
         anchors.fill: parent
         source: pane.tall ? pane.portrait : pane.landscape
         fillMode: Image.PreserveAspectCrop
-        asynchronous: true
+        asynchronous: !pane.immediate
         cache: false
         smooth: true
     }

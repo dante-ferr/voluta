@@ -35,7 +35,12 @@ fi
 # Serialize hotkey and logind requests. Keep the fd open in the locker so a
 # second request cannot create another client competing for the session lock.
 exec 9>"$lockfile" || exit 1
-flock -n 9 || exit 0
+ready="$runtime/voluta-lock.ready"
+if ! flock -n 9; then
+    # An unlocked locker still drawing its reveal must not swallow this request.
+    [[ -r $ready && $(<"$ready") == released ]] || exit 0
+    flock -w 10 9 || exit 1
+fi
 exec >>"$log" 2>&1
 pgrep -u "$(id -u)" -x hyprlock >/dev/null 2>&1 && exit 0
 
@@ -45,7 +50,21 @@ session_locked() {
     [[ $(timeout --kill-after=1s 2s hyprctl locked 2>/dev/null) == true ]]
 }
 
+# Desktop pictures for the unlock bloom: private, in memory, gone with the lock.
+shots="$runtime/voluta-lock-shots"
+
+take_shots() {
+    rm -rf "$shots"
+    command -v grim >/dev/null 2>&1 && mkdir -m 700 "$shots" || return 0
+    local output
+    for output in $(timeout 1s hyprctl monitors 2>/dev/null | awk '/^Monitor /{print $2}'); do
+        timeout --kill-after=1s 1s grim -t ppm -o "$output" "$shots/$output.ppm" 9>&- &
+    done
+    wait
+}
+
 run_hyprlock() {
+    rm -rf "$shots"
     if command -v hyprlock >/dev/null 2>&1; then
         stamp "starting hyprlock${1:+ ($1)}"
         exec hyprlock --no-fade-in --grace 0
@@ -65,12 +84,18 @@ if [[ ${VOLUTA_LOCKER:-voluta} == hyprlock ]] || ! command -v quickshell >/dev/n
     run_hyprlock
 fi
 
-ready="$runtime/voluta-lock.ready"
 rm -f "$ready"
 pam=login
 [[ -r /etc/pam.d/hyprlock ]] && pam=hyprlock
+# No entrance animation when locking for suspend (NVIDIA must find it still).
+entrance=1
+if [[ $(timeout --kill-after=1s 1s busctl get-property org.freedesktop.login1 \
+    /org/freedesktop/login1 org.freedesktop.login1.Manager PreparingForSleep 2>/dev/null) == 'b true' ]]; then
+    entrance=0
+fi
+take_shots
 stamp 'starting voluta lock'
-VOLUTA_LOCK_READY="$ready" VOLUTA_LOCK_PAM="$pam" quickshell -p "$lock_qml" 9>&- </dev/null &
+VOLUTA_LOCK_SHOTS="$shots" VOLUTA_LOCK_ENTRANCE="$entrance" VOLUTA_LOCK_READY="$ready" VOLUTA_LOCK_PAM="$pam" quickshell -p "$lock_qml" 9>&- </dev/null &
 locker=$!
 
 # Wait for the lock.qml readiness file (written once the compositor reports
@@ -91,6 +116,7 @@ fi
 wait "$locker"
 status=$?
 rm -f "$ready"
+rm -rf "$shots"
 if session_locked; then
     stamp "voluta lock exited status=$status with the session still locked"
     run_hyprlock 'restore'

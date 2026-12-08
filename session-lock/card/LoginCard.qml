@@ -34,6 +34,28 @@ Item {
     // Hosts hold this false until the first frame is safely on screen.
     property bool motion: true
 
+    // 0 at rest, 1 once the view has passed through the doorway. The card must
+    // be centred in its parent.
+    property real departure: 0
+    readonly property real doorX: (content.x + content.width / 2) * s
+    readonly property real doorY: (content.y + content.height / 2) * s
+    // Enough for the doorway to cover the whole screen.
+    readonly property real zoom: !parent ? 1 : 1.2 * Math.max(parent.width / (content.width * s),
+                                                              parent.height / (content.height * s))
+    // Exponential growth reads as a steady approach.
+    transform: [
+        Scale {
+            origin.x: card.doorX
+            origin.y: card.doorY
+            xScale: Math.pow(card.zoom, card.departure)
+            yScale: xScale
+        },
+        Translate {
+            x: (card.width / 2 - card.doorX) * card.departure
+            y: (card.height / 2 - card.doorY) * card.departure
+        }
+    ]
+
     // "login" (startup greeter) or "lock" (session lock).
     property string mode: "login"
     // [{ name, label, icon }]; the lock passes exactly one user.
@@ -238,6 +260,8 @@ Item {
 
     Item {
         id: aperture
+        // The form is gone before it grows large.
+        opacity: Math.max(0, 1 - card.departure * 3)
         x: card.content.x * card.s
         y: card.content.y * card.s
         width: card.content.width * card.s

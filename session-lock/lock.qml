@@ -11,14 +11,17 @@ import "card/displays.js" as Displays
 // Launched only through hypr/scripts/LockScreen.sh, which keeps hyprlock as
 // the fallback when this shell fails to take the lock.
 //
-// Rendering rules carried over from the hyprlock profile: no entrance fade,
-// no work before the first frame except reading one small settings file.
+// Rendering rules carried over from the hyprlock profile: the first frame is
+// opaque, with no work before it except reading one small settings file. The
+// entrance starts once the session is secure and is skipped before sleep.
 ShellRoot {
     id: root
 
     readonly property string configHome: Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")
     readonly property string packet: Quickshell.env("VOLUTA_LOGIN_PACKET") || (configHome + "/wallust/assets/generated/login")
     readonly property string readyFile: Quickshell.env("VOLUTA_LOCK_READY")
+    // Desktop pictures taken by LockScreen.sh just before locking, for the bloom.
+    readonly property string shots: Quickshell.env("VOLUTA_LOCK_SHOTS")
     readonly property string userName: Quickshell.env("USER")
     property var conf: ({})
     property string password: ""
@@ -27,6 +30,34 @@ ShellRoot {
     property bool messageIsError: false
     // The scene stays still until a second after the lock is secure.
     property bool motion: false
+
+    // 0 while the screen is still dark, 1 at rest: the view backs out of the
+    // portal and the paintings come down. The form takes keys throughout.
+    property real arrival: Quickshell.env("VOLUTA_LOCK_ENTRANCE") === "0" ? 1 : 0
+
+    // After PAM accepts: enter the portal on the locked screen, unlock, then
+    // reveal the desktop through overlays that were prepared underneath.
+    property bool leaving: false
+    property real departure: 0
+    property real reveal: 0
+
+    function secondary(screen) {
+        return file("artLandscape") !== "" && file("artPortrait") !== ""
+            && Displays.secondary(Quickshell.screens, screen, value("mainDisplay", ""),
+                                  value("mainModel", ""), value("mainSerial", ""))
+    }
+    function leave() {
+        if (leaving)
+            return;
+        leaving = true;
+        settle.stop();
+        arrive.stop();
+        arrival = 1;
+        // These timers, not the animations, guarantee the unlock and the exit.
+        release.start();
+        finish.start();
+        enter.start();
+    }
 
     function value(key, fallback) {
         const found = conf[key];
@@ -47,6 +78,8 @@ ShellRoot {
     }
 
     function submit(text) {
+        if (leaving)
+            return;
         message = "";
         messageIsError = false;
         if (pam.active && pam.responseRequired) {
@@ -63,6 +96,57 @@ ShellRoot {
         password = "";
         for (let i = 0; i < surfaces.instances.length; i++)
             surfaces.instances[i]?.fail(text);
+    }
+
+    NumberAnimation {
+        id: arrive
+        target: root
+        property: "arrival"
+        to: 1
+        duration: 1000
+        easing.type: Easing.OutCubic
+    }
+    // Shows the prompt even if the secure signal or the animation never comes.
+    Timer {
+        id: settle
+        interval: 2500
+        running: true
+        onTriggered: {
+            arrive.stop();
+            root.arrival = 1;
+        }
+    }
+    NumberAnimation {
+        id: enter
+        target: root
+        property: "departure"
+        to: 1
+        duration: 900
+        easing.type: Easing.InOutSine
+    }
+    NumberAnimation {
+        id: open
+        target: root
+        property: "reveal"
+        to: 1
+        // Linear; Daylight shapes its own opening and glare.
+        duration: 3200
+    }
+    Timer {
+        id: release
+        interval: 950
+        onTriggered: {
+            lock.locked = false;
+            open.start();
+            // Lets the launcher queue a new lock request behind the reveal.
+            if (root.readyFile !== "")
+                Quickshell.execDetached(["/bin/sh", "-c", "printf released > \"$1\"", "sh", root.readyFile]);
+        }
+    }
+    Timer {
+        id: finish
+        interval: 4250
+        onTriggered: Qt.quit()
     }
 
     Timer {
@@ -95,8 +179,7 @@ ShellRoot {
         onCompleted: result => {
             root.pending = "";
             if (result === PamResult.Success) {
-                lock.locked = false;
-                Qt.callLater(Qt.quit);
+                root.leave();
             } else if (result === PamResult.MaxTries) {
                 root.failed("Too many attempts; wait a moment");
             } else {
@@ -114,8 +197,11 @@ ShellRoot {
         locked: true
 
         onSecureChanged: {
-            if (secure)
+            if (secure) {
                 motionDelay.start();
+                if (root.arrival < 1)
+                    arrive.start();
+            }
             if (secure && root.readyFile !== "")
                 Quickshell.execDetached(["/bin/sh", "-c", "printf ready > \"$1\"", "sh", root.readyFile]);
         }
@@ -124,9 +210,7 @@ ShellRoot {
             id: surface
             color: root.value("bgColor", "#101014")
 
-            readonly property bool art: root.file("artLandscape") !== "" && root.file("artPortrait") !== ""
-                && Displays.secondary(Quickshell.screens, surface.screen, root.value("mainDisplay", ""),
-                                      root.value("mainModel", ""), root.value("mainSerial", ""))
+            readonly property bool art: root.secondary(surface.screen)
             function takeKeys() {
                 if (surface.art)
                     keys.item?.forceActiveFocus();
@@ -146,6 +230,7 @@ ShellRoot {
             LoginCard {
                 id: card
                 visible: !surface.art
+                departure: Math.max(root.departure, (1 - root.arrival) * 0.45)
                 anchors.centerIn: parent
                 Component.onCompleted: {
                     surfaces.add(card);
@@ -176,8 +261,25 @@ ShellRoot {
                 onSubmitted: (user, text) => root.submit(text)
             }
 
-            Loader {
+            // The darkness the entrance comes out of.
+            Rectangle {
                 anchors.fill: parent
+                visible: !surface.art && opacity > 0
+                opacity: Math.max(0, 1 - root.arrival * 1.6)
+                color: root.value("bgColor", "#101014")
+            }
+
+            Veil {
+                anchors.fill: parent
+                visible: !surface.art && opacity > 0
+                departure: root.departure
+                color: root.value("bgColor", "#101014")
+            }
+
+            Loader {
+                width: parent.width
+                height: parent.height
+                y: -height * (1 - root.arrival)
                 active: surface.art
                 sourceComponent: ArtPane {
                     landscape: root.file("artLandscape")
@@ -207,6 +309,51 @@ ShellRoot {
                     onTextEdited: root.password = text
                     onAccepted: if (text.length > 0) root.submit(text)
                     Keys.onEscapePressed: root.password = ""
+                }
+            }
+        }
+    }
+
+    // Click-through overlays, mapped under the lock and seen once it lifts: the
+    // main output's darkness opens onto a dazzling desktop and each painting
+    // rises away.
+    Variants {
+        model: root.leaving ? Quickshell.screens : []
+
+        PanelWindow {
+            id: overlay
+            required property var modelData
+            readonly property bool art: root.secondary(modelData)
+
+            screen: modelData
+            color: "transparent"
+            anchors { top: true; bottom: true; left: true; right: true }
+            exclusionMode: ExclusionMode.Ignore
+            WlrLayershell.layer: WlrLayer.Overlay
+            WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+            WlrLayershell.namespace: "voluta-unlock"
+            mask: Region {}
+
+            Daylight {
+                anchors.fill: parent
+                progress: root.reveal
+                tunnel: !overlay.art
+                base: root.value("bgColor", "#101014")
+                snapshot: root.shots !== "" ? "file://" + root.shots + "/" + overlay.modelData.name + ".ppm" : ""
+            }
+            Loader {
+                width: parent.width
+                height: parent.height
+                // Gone in the first third, while the glare is still bright.
+                y: -height * Math.pow(Math.min(1, root.reveal * 3), 2)
+                active: overlay.art
+                sourceComponent: ArtPane {
+                    immediate: true
+                    landscape: root.file("artLandscape")
+                    portrait: root.file("artPortrait")
+                    base: root.value("bgColor", "#101014")
+                    ink: root.value("fgColor", "#f0e6da")
+                    accent: root.value("accentColor", "#b08a5a")
                 }
             }
         }

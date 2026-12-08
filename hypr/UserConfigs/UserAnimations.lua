@@ -127,3 +127,10 @@ hl.layer_rule({
     ignore_alpha = 0,
     no_anim = true,
 })
+
+-- The session lock animates its own reveal of the desktop.
+hl.layer_rule({
+    name = "voluta-unlock",
+    match = { namespace = "^voluta-unlock$" },
+    no_anim = true,
+})

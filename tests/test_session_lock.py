@@ -193,6 +193,52 @@ class LockWiringTests(unittest.TestCase):
         self.assertIn('run_hyprlock', launcher)
         self.assertIn('VOLUTA_LOCK_READY', launcher)
 
+    def test_a_request_during_the_reveal_waits_instead_of_being_dropped(self):
+        with tempfile.TemporaryDirectory() as temp:
+            bin_dir = Path(temp) / 'bin'
+            bin_dir.mkdir()
+            for name, body in (('pgrep', 'exit 1'), ('hyprlock', f'touch "{temp}/locked"')):
+                (bin_dir / name).write_text(f'#!/bin/sh\n{body}\n')
+                (bin_dir / name).chmod(0o755)
+            env = {**os.environ, 'XDG_RUNTIME_DIR': temp, 'XDG_STATE_HOME': temp + '/state',
+                   'VOLUTA_LOCKER': 'hyprlock', 'PATH': f'{bin_dir}:{os.environ["PATH"]}'}
+            lockfile = str(Path(temp) / 'voluta-session-lock.lock')
+            request = ['bash', str(ROOT / 'hypr/scripts/LockScreen.sh')]
+            for state, locks in (('ready', False), ('released', True)):
+                (Path(temp) / 'voluta-lock.ready').write_text(state)
+                holder = subprocess.Popen(['flock', lockfile, 'sleep', '1'])
+                try:
+                    subprocess.run(['sleep', '0.2'])
+                    subprocess.run(request, env=env, check=True, timeout=15)
+                finally:
+                    holder.wait()
+                self.assertEqual((Path(temp) / 'locked').exists(), locks, state)
+
+    def test_desktop_pictures_exist_only_while_locked(self):
+        with tempfile.TemporaryDirectory() as temp:
+            bin_dir = Path(temp) / 'bin'
+            bin_dir.mkdir()
+            config = Path(temp) / 'config/session-lock'
+            config.mkdir(parents=True)
+            (config / 'lock.qml').write_text('')
+            fakes = {
+                'pgrep': 'exit 1',
+                'busctl': 'echo "b false"',
+                'hyprctl': '[ "$1" = monitors ] && echo "Monitor DP-1 (ID 0):" || echo false',
+                'grim': 'for last; do :; done; echo picture > "$last"',
+                'quickshell': f'stat -c %a "$VOLUTA_LOCK_SHOTS" > "{temp}/seen"; '
+                              f'ls "$VOLUTA_LOCK_SHOTS" >> "{temp}/seen"; printf released > "$VOLUTA_LOCK_READY"',
+            }
+            for name, body in fakes.items():
+                (bin_dir / name).write_text(f'#!/bin/sh\n{body}\n')
+                (bin_dir / name).chmod(0o755)
+            env = {**os.environ, 'XDG_RUNTIME_DIR': temp, 'XDG_STATE_HOME': temp + '/state',
+                   'XDG_CONFIG_HOME': temp + '/config', 'VOLUTA_LOCKER': 'voluta',
+                   'PATH': f'{bin_dir}:{os.environ["PATH"]}'}
+            subprocess.run(['bash', str(ROOT / 'hypr/scripts/LockScreen.sh')], env=env, check=True, timeout=15)
+            self.assertEqual((Path(temp) / 'seen').read_text().split(), ['700', 'DP-1.ppm'])
+            self.assertFalse((Path(temp) / 'voluta-lock-shots').exists())
+
     def test_running_probe_reports_a_held_lock(self):
         with tempfile.TemporaryDirectory() as runtime_dir:
             env = {**os.environ, 'XDG_RUNTIME_DIR': runtime_dir}

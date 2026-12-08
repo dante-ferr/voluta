@@ -92,4 +92,6 @@ the fallback when the Quickshell lock does not report a secure session within
 4 seconds, or exits while the session is still locked. Idle profiles call
 `LockScreen.sh`; resume hooks use `LockScreen.sh --running` instead of
 `pidof hyprlock`. See [Login and lock screen](../integrations/login.md).
+The lock has a short entrance animation, skipped when logind is preparing to
+sleep so nothing moves while the NVIDIA DRM node returns.
 Physical suspend/resume with this locker on `frank` remains to be checked.

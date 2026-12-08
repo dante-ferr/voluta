@@ -45,6 +45,18 @@ Item {
         }
     }
 
+    // Runs once the password is accepted: the card's view enters the portal
+    // and the paintings rise out of sight.
+    property real departure: 0
+    NumberAnimation {
+        id: depart
+        target: root
+        property: "departure"
+        to: 1
+        duration: 900
+        easing.type: Easing.InOutSine
+    }
+
     property var users: []
     property var sessions: []
     property bool busy: false
@@ -119,6 +131,7 @@ Item {
     LoginCard {
         id: card
         visible: !root.art
+        departure: root.departure
         anchors.centerIn: parent
         mode: "login"
         base: root.value("bgColor", "#101014")
@@ -163,8 +176,23 @@ Item {
         Component.onCompleted: focusInput()
     }
 
-    Loader {
+    Veil {
         anchors.fill: parent
+        visible: !root.art && opacity > 0
+        departure: root.departure
+        color: root.value("bgColor", "#101014")
+    }
+
+    Rectangle {
+        anchors.fill: parent
+        visible: root.art
+        color: root.value("bgColor", "#101014")
+    }
+
+    Loader {
+        width: parent.width
+        height: parent.height
+        y: -height * root.departure
         active: root.art
         sourceComponent: ArtPane {
             landscape: root.shared("artLandscape")
@@ -185,6 +213,7 @@ Item {
         function onLoginSucceeded() {
             card.message = "Welcome";
             card.messageIsError = false;
+            depart.start();
         }
     }
 }

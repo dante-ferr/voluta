@@ -44,13 +44,47 @@ The paintings are CC0, listed in
 tones as the scene, keeping a fifth of the original paint. Replace
 `landscape.jpg` (16:9) and `portrait.jpg` (9:16) to use other works.
 
+## Arriving
+
+When the lock appears, the view backs out of the portal from darkness and the
+paintings come down from the top (1 s). It starts only once the compositor
+reports the session secure, takes keys throughout, and a 2.5 s timer shows the
+prompt regardless. `LockScreen.sh` skips it (`VOLUTA_LOCK_ENTRANCE=0`) when
+logind reports `PreparingForSleep`.
+
+## Entering
+
+An accepted password zooms the main display into the portal (0.9 s) while the
+doorway's darkness closes over it. On the lock, the session then unlocks and
+click-through `voluta-unlock` overlays, prepared underneath, play the exit from
+the tunnel (3.2 s, `card/Daylight.qml`): a blurred, arched tunnel mouth grows from a
+single point in the darkness, the desktop's own light areas bloom in their colors and settle as
+the eyes adjust, and each painting lifts off the top. Timers, not
+animations, drive the unlock and exit. The locker lives until the reveal ends; a
+lock request in that time waits for it, then locks.
+
+The greeter plays the zoom and lifts its paintings, but cannot reveal the
+desktop: it is a separate X server that SDDM closes when the session starts, and
+it may cut the animation short.
+
+### Bloom
+
+A locked session cannot see the desktop, so `LockScreen.sh` pictures each output
+with `grim` just before locking (about 35 ms each, in parallel). The pictures
+stay in a mode-700 directory under `$XDG_RUNTIME_DIR` (memory) and are removed
+when the locker exits. `card/Bloom.qml` keeps their highlights, blurs them and
+adds that light to the live desktop. Anything that changed while locked blooms
+where it was. Without a picture the opening plays with no bloom.
+
 ## Preview
 
 `tools/preview-login.sh` builds a packet from this checkout and the current
 palette in `$XDG_RUNTIME_DIR/voluta-login-preview` and opens the screen in an
 ordinary window. Tab switches greeter/lock, Enter simulates a wrong password,
 Space pauses motion, Ctrl+A shows the painting
-(`tools/preview-login.sh art` starts there), F11 toggles fullscreen. Nothing is installed or locked.
+(`tools/preview-login.sh art` starts there), Ctrl+L replays the lock entrance, Ctrl+U plays
+the accepted-password animation,
+F11 toggles fullscreen. Nothing is installed or locked.
 For unattended captures, run it inside a headless nested compositor
 (`WLR_BACKENDS=headless cage -- …` with `grim`), never a full-screen greeter.
 
@@ -81,6 +115,12 @@ the user, and links `theme.conf` and `shared/` there. The palette watcher
 mirrors the packet into that directory whenever `login/theme.conf` changes, so
 later palettes reach the greeter without sudo.
 
+Enabling the feature (`voluta feature enable sddm`) runs that setup on an
+installed system. Afterwards `voluta update` runs it again, asking for sudo,
+only when the theme or card files changed. If sudo fails the update still
+succeeds and asks again next time. `--skip-deps` never uses sudo; it prints a
+reminder when the installed theme is out of date.
+
 It selects the theme with `/etc/sddm.conf.d/zz-voluta.conf`. SDDM reads
 `/etc/sddm.conf` after the drop-ins, so a `[Theme] Current=` key there would
 win; setup comments that key out (keeping `sddm.conf.pre-voluta`) and
@@ -107,6 +147,9 @@ probe; the real `sddm-greeter-qt6 --test-mode` on the 2560×1440 and portrait
 
 For the paintings: the greeter theme on a virtual two-screen layout (choice and
 rotation), and an unlocked copy of the lock in headless `cage` (key forwarding).
+
+The entry animation was checked as a mid-zoom capture and a simulated unlock
+sequence without layer-shell; the overlays have not been seen on a real desktop.
 
 Not yet checked: paintings on real monitors at boot or in a real lock, including
 the rotation direction on the portrait monitor,
