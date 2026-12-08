@@ -5,7 +5,8 @@ import QtQuick
 // "front" in front of it (never over the form, which LoginCard draws last).
 //
 // Sprites are the palette-tinted scene-*.png files from the login packet.
-// Positions are in portal pixels (centre of each sprite); k scales a sprite
+// Positions are in portal pixels (centre of each sprite, origin at the
+// portal's top-left; the circle centre is the portal centre); k scales a sprite
 // from its painted size. Motion uses render-thread animators only and waits
 // for card.motion, so the lock never animates before it secures the session.
 Item {
@@ -16,7 +17,9 @@ Item {
     property url packet: ""
     readonly property real s: card.s
     readonly property real cx: card.frameWidth / 2
-    readonly property real cy: card.frameHeight * 0.42
+    readonly property real cy: card.frameHeight / 2
+    readonly property real reach: card.reach
+    readonly property real spread: card.spread
     // The HUD needs to read on dark grounds: the accent lifted toward the ink.
     readonly property color glow: Qt.tint(card.accent, tint(card.ink, 0.5))
 
@@ -25,39 +28,35 @@ Item {
     function tint(color, alpha) { return Qt.rgba(color.r, color.g, color.b, alpha); }
 
     // name, x, y, k, opacity, bob, period(ms), sway(deg), spin(ms/turn, 0 none), drift
+    // Every sprite, with its motion, stays inside the circle of `reach` portal
+    // pixels around the portal centre, so the screen edges stay empty.
     readonly property var backItems: [
-        ["cloud-tiny", 1330, 180, 0.9, 0.55, 8, 15000, 0, 0, 40],
-        ["rosette", -430, 130, 0.42, 0.5, 10, 11000, 0, 90000, 0],
-        ["medallion", 1270, 650, 0.45, 0.5, 12, 12000, 0, -70000, 0],
-        ["cartouche", -560, 620, 0.42, 0.45, 9, 13000, 3, 0, 0],
-        ["corbel", 1420, 380, 0.42, 0.45, 8, 10500, 4, 0, 0],
-        ["column", 1380, 1000, 0.5, 0.45, 6, 14000, 2, 0, 0],
-        ["finial", -260, -10, 0.5, 0.5, 10, 9500, 5, 0, 0],
-        ["volute", 1520, 120, 0.55, 0.5, 9, 12500, 6, 0, 0],
-        ["key", 1180, -10, 0.45, 0.55, 12, 10000, 0, 60000, 0],
-        ["ribbon-long", -470, 10, 0.6, 0.5, 14, 13500, 4, 0, 30],
-        ["drapery", 402, 70, 0.95, 0.75, 6, 16000, 1, 0, 0],
-        ["putto-back", 1450, 560, 0.42, 0.6, 16, 9000, 4, 0, 20],
-        ["putto-tumble", -640, 380, 0.4, 0.55, 18, 11000, 10, 0, 20],
-        ["putto-halo", 1010, 70, 0.5, 0.85, 14, 8000, 3, 0, 10],
-        ["angel-trumpet", -300, 60, 0.6, 0.9, 14, 10500, 2, 0, 16],
-        ["archangel-key", -290, 650, 0.78, 1.0, 12, 9200, 1.2, 0, 0],
-        ["archangel-lantern", 1095, 660, 0.78, 1.0, 12, 9800, 1.2, 0, 0],
-        ["cloud", -420, 960, 1.4, 0.9, 6, 17000, 0, 0, 30],
-        ["cloud-small", 1220, 990, 1.3, 0.9, 6, 18000, 0, 0, 30],
-        ["mist", 402, 1030, 1.6, 0.6, 4, 12000, 0, 0, 40]
+        ["drapery", 402, 60, 0.7, 0.75, 6, 16000, 1, 0, 0],
+        ["putto-tumble", 770, -50, 0.28, 0.6, 12, 11000, 8, 0, 8],
+        ["angel-trumpet", 100, 15, 0.3, 0.9, 12, 10500, 2, 0, 8],
+        ["key", 975, 150, 0.34, 0.6, 10, 10000, 0, 60000, 0],
+        ["rosette", -215, 280, 0.27, 0.55, 10, 11000, 0, 90000, 0],
+        ["medallion", 1015, 770, 0.28, 0.55, 10, 12000, 0, -70000, 0],
+        ["cartouche", -215, 800, 0.27, 0.5, 9, 13000, 3, 0, 0],
+        ["archangel-key", -80, 530, 0.55, 1.0, 12, 9200, 1.2, 0, 0],
+        ["archangel-lantern", 885, 540, 0.55, 1.0, 12, 9800, 1.2, 0, 0],
+        ["cloud", 100, 1105, 0.68, 0.9, 5, 17000, 0, 0, 14],
+        ["cloud-small", 710, 1110, 0.64, 0.9, 5, 18000, 0, 0, 14],
+        ["mist", 402, 1150, 0.85, 0.6, 4, 12000, 0, 0, 14]
     ]
     readonly property var frontItems: [
-        ["putto-ledge", 150, 25, 0.45, 1.0, 6, 7000, 1, 0, 0],
-        ["putto-mask", 720, 70, 0.48, 1.0, 12, 8200, 3, 0, 0],
-        ["putto-ribbon", -60, 420, 0.5, 1.0, 14, 7600, 3, 0, 8],
-        ["putto-orb", 880, 880, 0.55, 1.0, 14, 8600, 3, 0, 8],
-        ["putto-cloud", -90, 930, 0.7, 1.0, 10, 9400, 2, 0, 0],
-        ["cherub-head", 1050, 260, 0.4, 0.9, 10, 7200, 4, 0, 0],
-        ["halo", -520, 260, 0.45, 0.8, 10, 9000, 0, 0, 0],
-        ["shell", 1300, 820, 0.38, 0.75, 9, 10200, 0, 80000, 0],
-        ["ribbon", 1200, 940, 0.6, 0.85, 12, 11800, 5, 0, 24],
-        ["garland", -380, 1010, 0.6, 0.8, 5, 12600, 2, 0, 0]
+        ["putto-halo", 402, -140, 0.31, 0.95, 12, 8000, 3, 0, 6],
+        ["putto-ledge", 160, 10, 0.34, 1.0, 5, 7000, 1, 0, 0],
+        ["putto-mask", 690, 40, 0.34, 1.0, 10, 8200, 3, 0, 0],
+        ["putto-ribbon", -140, 200, 0.3, 1.0, 12, 7600, 3, 0, 8],
+        ["cherub-head", 985, 320, 0.27, 0.9, 10, 7200, 4, 0, 0],
+        ["halo", -250, 630, 0.28, 0.8, 10, 9000, 0, 0, 0],
+        ["shell", 1010, 880, 0.25, 0.75, 9, 10200, 0, 80000, 0],
+        ["ribbon", 930, 990, 0.34, 0.85, 10, 11800, 5, 0, 10],
+        ["ribbon-long", -130, 985, 0.34, 0.85, 10, 13500, 4, 0, 10],
+        ["putto-cloud", 160, 1090, 0.4, 1.0, 8, 9400, 2, 0, 0],
+        ["putto-orb", 660, 1075, 0.36, 1.0, 10, 8600, 3, 0, 6],
+        ["putto-back", 402, 1205, 0.26, 0.85, 10, 9000, 4, 0, 6]
     ]
 
     // A Latin inscription for the HUD ring.
@@ -73,7 +72,7 @@ Item {
         readonly property real drift: spec[9]
         readonly property real phase: scene.rand(spec[1] * 0.37 + spec[2])
 
-        x: spec[1] * scene.s - width / 2
+        x: (scene.cx + (spec[1] - scene.cx) * scene.spread) * scene.s - width / 2
         y: spec[2] * scene.s - height / 2
         width: art.width
         height: art.height
@@ -143,7 +142,7 @@ Item {
 
         Item {
             id: rays
-            readonly property real radius: scene.card.frameHeight * 0.78 * scene.s
+            readonly property real radius: scene.reach * 0.97 * scene.s
             Repeater {
                 model: 48
                 Rectangle {
@@ -174,7 +173,7 @@ Item {
         // Outer ring: hairline plus tick marks, turning against the rays.
         Item {
             id: ticks
-            readonly property real radius: scene.card.frameHeight * 0.6 * scene.s
+            readonly property real radius: scene.reach * 0.86 * scene.s
             Rectangle {
                 x: -ticks.radius; y: -ticks.radius
                 width: ticks.radius * 2; height: width
@@ -206,7 +205,7 @@ Item {
         // Inner inscription ring.
         Item {
             id: legend
-            readonly property real radius: scene.card.frameHeight * 0.53 * scene.s
+            readonly property real radius: scene.reach * 0.76 * scene.s
             Rectangle {
                 x: -legend.radius - 10 * scene.s; y: x
                 width: (legend.radius + 10 * scene.s) * 2; height: width
@@ -258,14 +257,17 @@ Item {
             rotation: 45
             antialiasing: true
             color: q > 0.6 ? scene.card.ink : scene.glow
-            x: (-0.55 + r * 2.1) * scene.card.frameWidth * scene.s
-            y: scene.card.frameHeight * scene.s
+            // Each mote climbs a vertical chord of the circle.
+            readonly property real dx: (r * 2 - 1) * 0.62 * scene.reach
+            readonly property real chord: Math.sqrt(scene.reach * scene.reach - dx * dx) * 0.88
+            x: (scene.cx + dx * scene.spread) * scene.s
+            y: (scene.cy + chord) * scene.s
             opacity: 0
             YAnimator on y {
                 running: scene.card.motion
                 loops: Animation.Infinite
-                from: scene.card.frameHeight * (1.0 + mote.q * 0.1) * scene.s
-                to: scene.card.frameHeight * (0.05 + mote.r * 0.3) * scene.s
+                from: (scene.cy + mote.chord) * scene.s
+                to: (scene.cy - mote.chord * (0.35 + mote.q * 0.55)) * scene.s
                 duration: 14000 + mote.q * 12000
             }
             SequentialAnimation on opacity {

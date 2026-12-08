@@ -60,10 +60,15 @@ class LoginPacketTests(unittest.TestCase):
             left, top = int(values['contentLeft']), int(values['contentTop'])
             right = left + int(values['contentWidth'])
             bottom = top + int(values['contentHeight'])
-            # The form rectangle lies wholly inside the transparent doorway.
+            # The form rectangle lies wholly inside the doorway glass, which
+            # fades out towards the threshold instead of ending in a hard edge.
             opening = glass.getchannel('A')
-            for point in ((left, top), (right - 1, top), (left, bottom - 1), (right - 1, bottom - 1)):
+            for point in ((left, top), (right - 1, top)):
                 self.assertGreater(opening.getpixel(point), 200, point)
+            for point in ((left, bottom - 1), (right - 1, bottom - 1)):
+                self.assertGreater(opening.getpixel(point), 0, point)
+            foot = opening.getbbox()[3] - 1
+            self.assertLess(opening.getpixel(((left + right) // 2, foot)), 8)
             self.assertGreater(int(values['contentWidth']), 200)
         # Unchanged palette and art skip the tinting pass.
         stamp = (target / 'scene-cloud.png').stat().st_mtime_ns

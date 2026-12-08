@@ -57,8 +57,19 @@ Item {
     signal powerRequested(string id)
     signal flinched()
 
-    readonly property real s: Math.min(1.25, Math.max(0.45, parent
-        ? Math.min(parent.height * fill / frameHeight, parent.width * 0.92 / frameWidth) : 1))
+    // With the scene, everything sits in a circle of `reach` portal pixels
+    // around the portal centre, sized to the screen's shorter side so the
+    // screen edges stay empty. Without it, the frame fills the height.
+    readonly property real reach: scenePacket.toString() !== "" ? 780 : 0
+    readonly property real s: Math.min(1.25, Math.max(0.3, !parent ? 1 : reach > 0
+        ? Math.min(parent.width, parent.height) * 0.92 / (2 * reach)
+        : Math.min(parent.height * fill / frameHeight, parent.width * 0.92 / frameWidth)))
+    // Spare width on landscape screens stretches the circle into an ellipse:
+    // sprite centres move outward horizontally by up to 30%, sizes unchanged.
+    readonly property real spread: !parent || reach <= 0 ? 1
+        : Math.max(1, Math.min(1.3, parent.width * 0.9 / (2 * reach * s)))
+    // Form text and controls keep a readable size when the portal is small.
+    readonly property real u: Math.max(s, 0.8)
     readonly property var user: users.length > 0 ? users[Math.max(0, Math.min(userIndex, users.length - 1))] : ({ name: "", label: "", icon: "" })
     readonly property color muted: Qt.rgba(ink.r, ink.g, ink.b, 0.62)
     readonly property color faint: Qt.rgba(ink.r, ink.g, ink.b, 0.28)
@@ -236,28 +247,28 @@ Item {
         Column {
             id: heading
             anchors.top: parent.top
-            anchors.topMargin: 8 * card.s
+            anchors.topMargin: 8 * card.u
             anchors.left: parent.left
             anchors.right: parent.right
-            spacing: 2 * card.s
+            spacing: 2 * card.u
 
             Text {
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
                 text: "VOLUTA"
                 color: card.accent
-                font.family: card.serif
-                font.pixelSize: 12 * card.s
+                font.family: card.uerif
+                font.pixelSize: 12 * card.u
                 font.weight: Font.DemiBold
-                font.letterSpacing: 7 * card.s
+                font.letterSpacing: 7 * card.u
             }
             Text {
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
                 text: Qt.formatTime(card.now, "HH:mm")
                 color: card.ink
-                font.family: card.serif
-                font.pixelSize: 66 * card.s
+                font.family: card.uerif
+                font.pixelSize: 66 * card.u
                 font.weight: Font.Medium
                 style: Text.Raised
                 styleColor: card.tint(card.base, 0.8)
@@ -268,10 +279,10 @@ Item {
                 text: Qt.formatDate(card.now, "dddd · d MMMM").toUpperCase()
                 color: card.muted
                 font.family: card.mono
-                font.pixelSize: 10.5 * card.s
-                font.letterSpacing: 2 * card.s
+                font.pixelSize: 10.5 * card.u
+                font.letterSpacing: 1.2 * card.u
             }
-            Item { width: 1; height: 10 * card.s }
+            Item { width: 1; height: 10 * card.u }
             Rule { width: parent.width * 0.82; anchors.horizontalCenter: parent.horizontalCenter }
         }
 
@@ -284,12 +295,12 @@ Item {
             }
             anchors.left: parent.left
             anchors.right: parent.right
-            spacing: 10 * card.s
+            spacing: 10 * card.u
 
             // Avatar with a slow orbit of four diamonds.
             Item {
                 id: avatar
-                width: 104 * card.s
+                width: 104 * card.u
                 height: width
                 anchors.horizontalCenter: parent.horizontalCenter
 
@@ -307,7 +318,7 @@ Item {
                         model: 4
                         Diamond {
                             required property int index
-                            size: 6 * card.s
+                            size: 6 * card.u
                             color: index % 2 === 0 ? card.accent : card.accent2
                             x: orbit.width / 2 + Math.cos(index * Math.PI / 2) * orbit.width / 2 - width / 2
                             y: orbit.height / 2 + Math.sin(index * Math.PI / 2) * orbit.height / 2 - height / 2
@@ -325,7 +336,7 @@ Item {
                 Rectangle {
                     id: disc
                     anchors.centerIn: parent
-                    width: 82 * card.s
+                    width: 82 * card.u
                     height: width
                     radius: width / 2
                     color: card.tint(card.base, 0.9)
@@ -336,8 +347,8 @@ Item {
                         visible: face.status !== Image.Ready
                         text: (card.user.label || card.user.name || "?").charAt(0).toUpperCase()
                         color: card.accent
-                        font.family: card.serif
-                        font.pixelSize: 36 * card.s
+                        font.family: card.uerif
+                        font.pixelSize: 36 * card.u
                         font.weight: Font.DemiBold
                     }
                 }
@@ -370,7 +381,7 @@ Item {
 
             Row {
                 anchors.horizontalCenter: parent.horizontalCenter
-                spacing: 4 * card.s
+                spacing: 4 * card.u
                 Chevron {
                     glyph: "‹"
                     visible: card.users.length > 1
@@ -378,14 +389,14 @@ Item {
                 }
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
-                    width: Math.min(implicitWidth, aperture.width - 64 * card.s)
+                    width: Math.min(implicitWidth, aperture.width - 64 * card.u)
                     elide: Text.ElideRight
                     text: card.user.label || card.user.name
                     color: card.ink
-                    font.family: card.serif
-                    font.pixelSize: 19 * card.s
+                    font.family: card.uerif
+                    font.pixelSize: 19 * card.u
                     font.weight: Font.DemiBold
-                    font.letterSpacing: 1.5 * card.s
+                    font.letterSpacing: 1.5 * card.u
                 }
                 Chevron {
                     glyph: "›"
@@ -398,15 +409,15 @@ Item {
             Item {
                 id: field
                 width: parent.width
-                height: 46 * card.s
+                height: 46 * card.u
                 transform: Translate { id: shift }
 
                 SequentialAnimation {
                     id: shake
-                    NumberAnimation { target: shift; property: "x"; to: -10 * card.s; duration: 45 }
-                    NumberAnimation { target: shift; property: "x"; to: 9 * card.s; duration: 70 }
-                    NumberAnimation { target: shift; property: "x"; to: -6 * card.s; duration: 60 }
-                    NumberAnimation { target: shift; property: "x"; to: 3 * card.s; duration: 50 }
+                    NumberAnimation { target: shift; property: "x"; to: -10 * card.u; duration: 45 }
+                    NumberAnimation { target: shift; property: "x"; to: 9 * card.u; duration: 70 }
+                    NumberAnimation { target: shift; property: "x"; to: -6 * card.u; duration: 60 }
+                    NumberAnimation { target: shift; property: "x"; to: 3 * card.u; duration: 50 }
                     NumberAnimation { target: shift; property: "x"; to: 0; duration: 40 }
                 }
 
@@ -427,8 +438,8 @@ Item {
                         id: bracket
                         readonly property bool atRight: index % 2 === 1
                         readonly property bool atBottom: index > 1
-                        width: 9 * card.s
-                        height: 9 * card.s
+                        width: 9 * card.u
+                        height: 9 * card.u
                         x: atRight ? field.width - width + 3 : -3
                         y: atBottom ? field.height - height + 3 : -3
                         Rectangle { width: bracket.width; height: 1.5; color: card.accent; y: bracket.atBottom ? bracket.height - height : 0 }
@@ -439,8 +450,8 @@ Item {
                 TextInput {
                     id: input
                     anchors.fill: parent
-                    anchors.leftMargin: 16 * card.s
-                    anchors.rightMargin: 46 * card.s
+                    anchors.leftMargin: 16 * card.u
+                    anchors.rightMargin: 46 * card.u
                     verticalAlignment: TextInput.AlignVCenter
                     echoMode: TextInput.Password
                     passwordMaskDelay: 0
@@ -450,14 +461,14 @@ Item {
                     cursorDelegate: Item {}
                     selectByMouse: false
                     focus: true
-                    font.pixelSize: 14 * card.s
+                    font.pixelSize: 14 * card.u
                     enabled: !card.busy
                     onTextEdited: {
                         if (card.messageIsError)
                             card.message = "";
                         card.passwordEdited(text);
                     }
-                    onAccepted: card.submit()
+                    onAccepted: card.uubmit()
                     Keys.onEscapePressed: { text = ""; card.passwordEdited(""); }
                     Keys.onUpPressed: card.userIndex = card.cycle(card.users, card.userIndex, -1)
                     Keys.onDownPressed: card.userIndex = card.cycle(card.users, card.userIndex, 1)
@@ -469,20 +480,20 @@ Item {
                     visible: input.text.length === 0
                     text: card.mode === "lock" ? "Unlock" : "Password"
                     color: card.faint
-                    font.family: card.serif
-                    font.pixelSize: 13 * card.s
-                    font.letterSpacing: 3 * card.s
+                    font.family: card.uerif
+                    font.pixelSize: 13 * card.u
+                    font.letterSpacing: 3 * card.u
                 }
 
                 Row {
                     id: diamonds
                     x: input.x
                     anchors.verticalCenter: parent.verticalCenter
-                    spacing: 7 * card.s
+                    spacing: 7 * card.u
                     Repeater {
-                        model: Math.max(0, Math.min(input.text.length, Math.floor(input.width / (14 * card.s))))
+                        model: Math.max(0, Math.min(input.text.length, Math.floor(input.width / (14 * card.u))))
                         Diamond {
-                            size: 7 * card.s
+                            size: 7 * card.u
                             color: card.accent
                             NumberAnimation on scale { from: 0; to: 1; duration: 140; easing.type: Easing.OutBack }
                         }
@@ -494,13 +505,13 @@ Item {
                     anchors.right: parent.right
                     anchors.top: parent.top
                     anchors.bottom: parent.bottom
-                    width: 44 * card.s
+                    width: 44 * card.u
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: card.submit()
+                    onClicked: card.uubmit()
                     Diamond {
                         anchors.centerIn: parent
-                        size: 20 * card.s
+                        size: 20 * card.u
                         color: go.containsMouse && !card.busy ? card.tint(card.accent, 0.3) : "transparent"
                         border.width: 1
                         border.color: input.text.length > 0 || card.busy ? card.accent : card.faint
@@ -519,59 +530,59 @@ Item {
                         text: "\u{F0142}"
                         color: input.text.length > 0 ? card.accent : card.faint
                         font.family: card.glyphs
-                        font.pixelSize: 15 * card.s
+                        font.pixelSize: 15 * card.u
                     }
                 }
             }
 
             Text {
                 width: parent.width
-                height: 16 * card.s
+                height: 16 * card.u
                 horizontalAlignment: Text.AlignHCenter
                 elide: Text.ElideRight
                 text: card.message !== "" ? card.message : (card.capsLock ? "Caps Lock is on" : "")
                 color: card.messageIsError || card.capsLock ? card.alert : card.muted
                 font.family: card.mono
-                font.pixelSize: 10.5 * card.s
-                font.letterSpacing: 0.5 * card.s
+                font.pixelSize: 10.5 * card.u
+                font.letterSpacing: 0.5 * card.u
             }
 
             Rule {
-                visible: card.sessions.length > 0 || card.powerActions.length > 0
+                visible: card.uessions.length > 0 || card.powerActions.length > 0
                 width: parent.width * 0.6
                 anchors.horizontalCenter: parent.horizontalCenter
                 color: card.accent2
             }
 
             Row {
-                visible: card.sessions.length > 0
+                visible: card.uessions.length > 0
                 anchors.horizontalCenter: parent.horizontalCenter
-                spacing: 2 * card.s
+                spacing: 2 * card.u
                 Chevron {
                     glyph: "‹"
-                    visible: card.sessions.length > 1
-                    onClicked: card.sessionIndex = card.cycle(card.sessions, card.sessionIndex, -1)
+                    visible: card.uessions.length > 1
+                    onClicked: card.uessionIndex = card.cycle(card.uessions, card.uessionIndex, -1)
                 }
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
-                    width: Math.min(implicitWidth, aperture.width - 64 * card.s)
+                    width: Math.min(implicitWidth, aperture.width - 64 * card.u)
                     elide: Text.ElideRight
-                    text: card.sessions[card.sessionIndex] || ""
+                    text: card.uessions[card.uessionIndex] || ""
                     color: card.muted
                     font.family: card.mono
-                    font.pixelSize: 11 * card.s
+                    font.pixelSize: 11 * card.u
                 }
                 Chevron {
                     glyph: "›"
-                    visible: card.sessions.length > 1
-                    onClicked: card.sessionIndex = card.cycle(card.sessions, card.sessionIndex, 1)
+                    visible: card.uessions.length > 1
+                    onClicked: card.uessionIndex = card.cycle(card.uessions, card.uessionIndex, 1)
                 }
             }
 
             Row {
                 visible: card.powerActions.length > 0
                 anchors.horizontalCenter: parent.horizontalCenter
-                spacing: 14 * card.s
+                spacing: 14 * card.u
                 Repeater {
                     id: powerRow
                     model: card.powerActions
@@ -579,8 +590,8 @@ Item {
                         id: power
                         required property var modelData
                         property bool armed: false
-                        width: 34 * card.s
-                        height: 34 * card.s
+                        width: 34 * card.u
+                        height: 34 * card.u
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
@@ -595,7 +606,7 @@ Item {
                         Timer { id: disarm; interval: 3000; onTriggered: power.armed = false }
                         Diamond {
                             anchors.centerIn: parent
-                            size: 24 * card.s
+                            size: 24 * card.u
                             color: power.armed ? card.tint(card.alert, 0.35) : (power.containsMouse ? card.tint(card.accent, 0.22) : "transparent")
                             border.width: 1
                             border.color: power.armed ? card.alert : (power.containsMouse ? card.accent : card.faint)
@@ -605,14 +616,14 @@ Item {
                             text: power.armed ? "\u{F012C}" : power.modelData.icon
                             color: power.armed ? card.alert : (power.containsMouse ? card.accent : card.muted)
                             font.family: card.glyphs
-                            font.pixelSize: 15 * card.s
+                            font.pixelSize: 15 * card.u
                         }
                     }
                 }
             }
             Text {
                 width: parent.width
-                height: 12 * card.s
+                height: 12 * card.u
                 visible: card.powerActions.length > 0
                 horizontalAlignment: Text.AlignHCenter
                 text: {
@@ -625,7 +636,7 @@ Item {
                 }
                 color: card.alert
                 font.family: card.mono
-                font.pixelSize: 9.5 * card.s
+                font.pixelSize: 9.5 * card.u
             }
         }
     }

@@ -326,6 +326,24 @@ def portal_content(opening):
             'height': bottom - top - 2 * inset}
 
 
+def fade_glass_foot(opening, start=.8):
+    """Fade the doorway glass out towards the threshold instead of a hard edge."""
+    box = opening.getbbox()
+    if not box:
+        return opening
+    top = box[1] + round((box[3] - box[1]) * start)
+    span = max(1, box[3] - top)
+    ramp = Image.new('L', opening.size, 255)
+    for y in range(top, opening.height):
+        t = min(1, (y - top) / span)
+        ramp.paste(round(255 * (1 - t * t * (3 - 2 * t))), (0, y, opening.width, y + 1))
+    return ImageChops.multiply(opening, ramp)
+
+
+# Bump when the generated scene images change for the same inputs.
+LOGIN_SCENE_REVISION = 2
+
+
 def publish_login_scene(target, palette, scene):
     """Tint the scene sprites for this palette; returns the portal size or None."""
     sources = sorted(Path(scene).glob('*.png')) if Path(scene).is_dir() else []
@@ -334,7 +352,7 @@ def publish_login_scene(target, palette, scene):
             stale.unlink()
         (target / '.scene-stamp').unlink(missing_ok=True)
         return None
-    stamp = hashlib.sha256(json.dumps([sorted((k, list(v)) for k, v in palette.items()),
+    stamp = hashlib.sha256(json.dumps([LOGIN_SCENE_REVISION, sorted((k, list(v)) for k, v in palette.items()),
                                        [(p.name, p.stat().st_size, p.stat().st_mtime_ns) for p in sources]])
                            .encode()).hexdigest()
     outputs = [target / f'scene-{path.stem}.png' for path in sources if path.stem != LOGIN_PORTAL]
@@ -349,7 +367,7 @@ def publish_login_scene(target, palette, scene):
         if path.stem == LOGIN_PORTAL:
             opening = portal_opening(sprite)
             glass = Image.new('RGBA', sprite.size, (*palette['bg'], 0))
-            glass.putalpha(opening)
+            glass.putalpha(fade_glass_foot(opening))
             for name, image in (('frame.png', sprite), ('glass.png', glass)):
                 with BytesIO() as output:
                     image.save(output, format='PNG')

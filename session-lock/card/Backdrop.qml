@@ -3,8 +3,8 @@ import QtQuick.Effects
 import QtQuick.Shapes
 
 // Full-screen ground shared by the greeter and the lock: the current
-// wallpaper, blurred and veiled in the palette background, with a hairline
-// border and corner brackets in the accent.
+// wallpaper, blurred and veiled in the palette background. The edges carry no
+// ornament; the scene stays in its circle around the centre.
 Item {
     id: backdrop
 
@@ -71,36 +71,6 @@ Item {
             PathLine { x: backdrop.width; y: backdrop.height }
             PathLine { x: 0; y: backdrop.height }
             PathLine { x: 0; y: 0 }
-        }
-    }
-
-    Rectangle {
-        id: hairline
-        anchors.fill: parent
-        anchors.margins: 22
-        color: "transparent"
-        border.width: 1
-        border.color: backdrop.tint(backdrop.accent, 0.2)
-    }
-    Repeater {
-        model: 4
-        Item {
-            id: corner
-            required property int index
-            readonly property bool atRight: index % 2 === 1
-            readonly property bool atBottom: index > 1
-            width: 34
-            height: 34
-            x: atRight ? hairline.x + hairline.width - width + 4 : hairline.x - 4
-            y: atBottom ? hairline.y + hairline.height - height + 4 : hairline.y - 4
-            Rectangle { width: corner.width; height: 2; color: backdrop.tint(backdrop.accent, 0.75); y: corner.atBottom ? corner.height - height : 0 }
-            Rectangle { width: 2; height: corner.height; color: backdrop.tint(backdrop.accent, 0.75); x: corner.atRight ? corner.width - width : 0 }
-            Rectangle {
-                width: 5; height: 5; rotation: 45
-                color: backdrop.accent
-                x: corner.atRight ? corner.width - 14 : 9
-                y: corner.atBottom ? corner.height - 14 : 9
-            }
         }
     }
 }

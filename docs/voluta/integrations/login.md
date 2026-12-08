@@ -7,7 +7,7 @@ animated cyber-baroque scene, shared verbatim by both hosts.
 | --- | --- | --- |
 | Card | `session-lock/card/LoginCard.qml` | Clock, avatar, password field, sessions and power (greeter only). Draws only; the host checks the password. |
 | Scene | `session-lock/card/Scene.qml` | Gloria rays, HUD rings with a Latin inscription, floating angels and ornaments, rising motes. Instantiated twice by the card: `plane: "back"` behind the portal and `"front"` before it, never over the form. |
-| Backdrop | `session-lock/card/Backdrop.qml` | Blurred current wallpaper, palette veil, vignette and corner brackets. |
+| Backdrop | `session-lock/card/Backdrop.qml` | Blurred current wallpaper, palette veil and vignette; the screen edges carry no ornament. |
 | Greeter host | `sddm/Main.qml` | Feeds `userModel`, `sessionModel` and `sddm.login`. `sddm/card` links to the shared card. |
 | Lock host | `session-lock/lock.qml` | Quickshell `WlSessionLock` + `PamContext` (the `hyprlock` PAM service when present, otherwise `login`). |
 | Launcher | `hypr/scripts/LockScreen.sh` | Used by the keybind, wlogout, the session menu, hypridle and the resume hooks. |
@@ -68,5 +68,15 @@ probe; the real `sddm-greeter-qt6 --test-mode` on the 2560×1440 and portrait
 1080×1920 outputs; Quickshell loading `lock.qml` without locking.
 
 Not yet checked: a real lock with password entry, suspend/resume on `frank`
-(NVIDIA) and `frank-notebook`, and the installed greeter at boot. On portrait
-outputs the portal fills the width and the side angels fall off-screen.
+(NVIDIA) and `frank-notebook`, and the installed greeter at boot.
+
+## Layout
+
+The whole scene fits a circle of radius `reach` (780 frame pixels) centred on
+the portal. The card scales so that circle spans 92% of the screen's shorter
+side, so every angel and ornament stays clear of the edges on landscape and
+portrait outputs alike. On landscape outputs the spare width stretches the
+circle into an ellipse: sprite centres move outward horizontally by up to 30%
+(`spread`), while sizes and the HUD rings stay put. Sprite positions in `Scene.qml` are frame coordinates;
+keep each one, plus its bob/drift motion, inside `reach`. Form text in the
+doorway scales by `u = max(s, 0.8)` so it stays legible when the scene shrinks.
