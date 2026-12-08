@@ -124,6 +124,17 @@ class LockWiringTests(unittest.TestCase):
         self.assertTrue(named)
         self.assertLessEqual(named, art)
 
+    def test_card_references_name_real_card_members(self):
+        # QML resolves `card.x` only at runtime; a typo (card.uubmit) breaks
+        # the password field without any load error.
+        import re
+        card = (ROOT / 'session-lock/card/LoginCard.qml').read_text()
+        members = set(re.findall(r'\b(?:property\s+\w+|signal|function)\s+(\w+)', card))
+        members |= {'width', 'height', 'parent', 'x', 'y', 'visible', 'opacity'}
+        for path in sorted((ROOT / 'session-lock/card').glob('*.qml')):
+            used = set(re.findall(r'\bcard\.(\w+)', path.read_text()))
+            self.assertFalse(used - members, path.name)
+
     def test_idle_and_resume_go_through_the_launcher(self):
         self.assertIn('lock_cmd = ~/.config/hypr/scripts/LockScreen.sh', (ROOT / 'hypr/hypridle.conf').read_text())
         launcher = (ROOT / 'hypr/scripts/LockScreen.sh').read_text()

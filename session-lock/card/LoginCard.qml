@@ -257,7 +257,7 @@ Item {
                 horizontalAlignment: Text.AlignHCenter
                 text: "VOLUTA"
                 color: card.accent
-                font.family: card.uerif
+                font.family: card.serif
                 font.pixelSize: 12 * card.u
                 font.weight: Font.DemiBold
                 font.letterSpacing: 7 * card.u
@@ -267,7 +267,7 @@ Item {
                 horizontalAlignment: Text.AlignHCenter
                 text: Qt.formatTime(card.now, "HH:mm")
                 color: card.ink
-                font.family: card.uerif
+                font.family: card.serif
                 font.pixelSize: 66 * card.u
                 font.weight: Font.Medium
                 style: Text.Raised
@@ -347,7 +347,7 @@ Item {
                         visible: face.status !== Image.Ready
                         text: (card.user.label || card.user.name || "?").charAt(0).toUpperCase()
                         color: card.accent
-                        font.family: card.uerif
+                        font.family: card.serif
                         font.pixelSize: 36 * card.u
                         font.weight: Font.DemiBold
                     }
@@ -393,7 +393,7 @@ Item {
                     elide: Text.ElideRight
                     text: card.user.label || card.user.name
                     color: card.ink
-                    font.family: card.uerif
+                    font.family: card.serif
                     font.pixelSize: 19 * card.u
                     font.weight: Font.DemiBold
                     font.letterSpacing: 1.5 * card.u
@@ -468,7 +468,7 @@ Item {
                             card.message = "";
                         card.passwordEdited(text);
                     }
-                    onAccepted: card.uubmit()
+                    onAccepted: card.submit()
                     Keys.onEscapePressed: { text = ""; card.passwordEdited(""); }
                     Keys.onUpPressed: card.userIndex = card.cycle(card.users, card.userIndex, -1)
                     Keys.onDownPressed: card.userIndex = card.cycle(card.users, card.userIndex, 1)
@@ -480,7 +480,7 @@ Item {
                     visible: input.text.length === 0
                     text: card.mode === "lock" ? "Unlock" : "Password"
                     color: card.faint
-                    font.family: card.uerif
+                    font.family: card.serif
                     font.pixelSize: 13 * card.u
                     font.letterSpacing: 3 * card.u
                 }
@@ -508,7 +508,7 @@ Item {
                     width: 44 * card.u
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: card.uubmit()
+                    onClicked: card.submit()
                     Diamond {
                         anchors.centerIn: parent
                         size: 20 * card.u
@@ -548,34 +548,34 @@ Item {
             }
 
             Rule {
-                visible: card.uessions.length > 0 || card.powerActions.length > 0
+                visible: card.sessions.length > 0 || card.powerActions.length > 0
                 width: parent.width * 0.6
                 anchors.horizontalCenter: parent.horizontalCenter
                 color: card.accent2
             }
 
             Row {
-                visible: card.uessions.length > 0
+                visible: card.sessions.length > 0
                 anchors.horizontalCenter: parent.horizontalCenter
                 spacing: 2 * card.u
                 Chevron {
                     glyph: "‹"
-                    visible: card.uessions.length > 1
-                    onClicked: card.uessionIndex = card.cycle(card.uessions, card.uessionIndex, -1)
+                    visible: card.sessions.length > 1
+                    onClicked: card.sessionIndex = card.cycle(card.sessions, card.sessionIndex, -1)
                 }
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     width: Math.min(implicitWidth, aperture.width - 64 * card.u)
                     elide: Text.ElideRight
-                    text: card.uessions[card.uessionIndex] || ""
+                    text: card.sessions[card.sessionIndex] || ""
                     color: card.muted
                     font.family: card.mono
                     font.pixelSize: 11 * card.u
                 }
                 Chevron {
                     glyph: "›"
-                    visible: card.uessions.length > 1
-                    onClicked: card.uessionIndex = card.cycle(card.uessions, card.uessionIndex, 1)
+                    visible: card.sessions.length > 1
+                    onClicked: card.sessionIndex = card.cycle(card.sessions, card.sessionIndex, 1)
                 }
             }
 
