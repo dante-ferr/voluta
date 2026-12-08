@@ -849,8 +849,57 @@ def _reconcile_if_installed(directory, host):
     atomic_write(state / 'install.json', manifest)
 
 
+def sddm_stamp(root=ROOT):
+    """Identity of what system setup copies into the installed greeter theme."""
+    paths = [root / 'voluta/system_setup.py', root / 'sddm/Main.qml', root / 'sddm/metadata.desktop',
+             *(root / 'session-lock/card').glob('*.qml'), *(root / 'session-lock/card').glob('*.js')]
+    rows = sorted(f'{p.relative_to(root).as_posix()}:{digest(p)}' for p in paths)
+    return hashlib.sha256('\n'.join(rows).encode()).hexdigest()
+
+
+def sddm_setup_command():
+    command = [sys.executable, str(ROOT / 'voluta/system_setup.py'), 'sddm',
+               '--palette', str(locations()[0] / 'wallust/assets/generated/login')]
+    return command if os.geteuid() == 0 else ['sudo', *command]
+
+
+def refresh_greeter(manifest):
+    """Reinstall an already active greeter theme whose files changed.
+
+    A refused or unavailable sudo leaves the old theme working and the update
+    successful; the next update asks again.
+    """
+    stamp = sddm_stamp()
+    if manifest.get('sddm_stamp') == stamp:
+        return
+    print('The login screen theme changed; sudo is needed to install it.', flush=True)
+    try:
+        subprocess.run(sddm_setup_command(), check=True)
+    except (OSError, subprocess.CalledProcessError):
+        print('Login screen not updated; run `voluta system-setup sddm` when convenient.', file=sys.stderr)
+        return
+    manifest['sddm_stamp'] = stamp
+
+
+def record_greeter(installed):
+    state = locations()[2]
+    if not (state / 'install.json').exists():
+        return
+    with deployment_lock():
+        manifest = load_manifest(state)
+        manifest.setdefault('system_modules', {})['sddm'] = installed
+        if installed:
+            manifest['sddm_stamp'] = sddm_stamp()
+        else:
+            manifest.pop('sddm_stamp', None)
+        atomic_write(state / 'install.json', manifest)
+
+
 def activate_system_modules(settings, manifest, skip_system):
     if skip_system:
+        if (manifest.get('system_modules', {}).get('sddm') and settings['features']['sddm']
+                and manifest.get('sddm_stamp') != sddm_stamp()):
+            print('The installed login screen is out of date; run `voluta system-setup sddm`.')
         return
     active = manifest.setdefault('system_modules', {})
     selected = {
@@ -859,6 +908,8 @@ def activate_system_modules(settings, manifest, skip_system):
     }
     for name, wanted in selected.items():
         if active.get(name, False) == wanted:
+            if name == 'sddm' and wanted:
+                refresh_greeter(manifest)
             continue
         command = [sys.executable, str(ROOT / 'voluta/system_setup.py'), name]
         if not wanted:
@@ -869,6 +920,11 @@ def activate_system_modules(settings, manifest, skip_system):
             command.insert(0, 'sudo')
         subprocess.run(command, check=True)
         active[name] = wanted
+        if name == 'sddm':
+            if wanted:
+                manifest['sddm_stamp'] = sddm_stamp()
+            else:
+                manifest.pop('sddm_stamp', None)
 
 
 def _uninstall():
@@ -1054,6 +1110,8 @@ def dispatch(args, directory, host):
             if os.geteuid() != 0:
                 command.insert(0, 'sudo')
             subprocess.run(command, check=True)
+            if args.module == 'sddm':
+                record_greeter(not args.disable)
         elif args.command == 'deps':
             settings, _ = resolve(directory, host)
             dependencies(settings)
