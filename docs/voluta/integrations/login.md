@@ -12,6 +12,15 @@ animated cyber-baroque scene, shared verbatim by both hosts.
 | Lock host | `session-lock/lock.qml` | Quickshell `WlSessionLock` + `PamContext` (the `hyprlock` PAM service when present, otherwise `login`). |
 | Launcher | `hypr/scripts/LockScreen.sh` | Used by the keybind, wlogout, the session menu, hypridle and the resume hooks. |
 
+## Preview
+
+`tools/preview-login.sh` builds a packet from this checkout and the current
+palette in `$XDG_RUNTIME_DIR/voluta-login-preview` and opens the screen in an
+ordinary window. Tab switches greeter/lock, Enter simulates a wrong password,
+Space pauses motion, F11 toggles fullscreen. Nothing is installed or locked.
+For unattended captures, run it inside a headless nested compositor
+(`WLR_BACKENDS=headless cage -- …` with `grim`), never a full-screen greeter.
+
 ## Artwork and palette
 
 The scene art lives untinted in `wallust/assets/scene/`: `portal.png` plus named
