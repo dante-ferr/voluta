@@ -12,20 +12,44 @@ import time
 from cli import ROOT, config_home, hostname, resolve
 
 
+SDDM_SHARE = Path('/var/lib/voluta')
+
+
+def sddm_packet_dir(uid=None, share=SDDM_SHARE):
+    """User-writable, greeter-readable copy of the login packet."""
+    return share / f'sddm-{os.getuid() if uid is None else uid}'
+
+
+def mirror_login_packet(source, target):
+    """Copy the login packet for the greeter; theme.conf goes last.
+
+    Returns False when the packet or a writable target is missing.
+    """
+    import tempfile
+    settings = source / 'theme.conf'
+    if not settings.is_file() or not target.is_dir() or not os.access(target, os.W_OK):
+        return False
+    names = sorted(path.name for path in source.iterdir()
+                   if path.is_file() and not path.name.startswith('.') and path.name != 'theme.conf')
+    for name in [*names, 'theme.conf']:
+        data = (source / name).read_bytes()
+        destination = target / name
+        if destination.is_file() and destination.read_bytes() == data:
+            continue
+        with tempfile.NamedTemporaryFile(dir=target, delete=False) as output:
+            output.write(data)
+            temporary = Path(output.name)
+        temporary.chmod(0o644)
+        os.replace(temporary, destination)
+    keep = set(names) | {'theme.conf'}
+    for stale in target.iterdir():
+        if stale.is_file() and stale.name not in keep:
+            stale.unlink(missing_ok=True)
+    return True
+
+
 def publish_sddm(config):
-    import re, tempfile
-    target = Path(f'/var/lib/sddm/voluta-{os.getuid()}') / 'theme.conf'
-    if not target.parent.is_dir() or not os.access(target.parent, os.W_OK):
-        return
-    text = (config / 'hypr/wallust/colors-shell.sh').read_text()
-    colors = dict(re.findall(r"^(wc_\w+)=['\"]?([0-9a-fA-F]{6})['\"]?\s*$", text, re.M))
-    if not all(key in colors for key in ('wc_bg', 'wc_fg', 'wc_1')):
-        return
-    with tempfile.NamedTemporaryFile(mode='w', dir=target.parent, delete=False) as output:
-        output.write('[General]\nbgColor=#' + colors['wc_bg'] + '\nfgColor=#' + colors['wc_fg'] + '\naccentColor=#' + colors['wc_1'] + '\n')
-        name = Path(output.name)
-    name.chmod(0o644)
-    os.replace(name, target)
+    mirror_login_packet(config / 'wallust/assets/generated/login', sddm_packet_dir())
 
 
 def wallpaper_refresh_busy():
@@ -54,6 +78,7 @@ def watch():
         except BlockingIOError:
             return
         previous = None
+        sddm_stamp = None
         last_try = 0
         last_keepalive = 0
         while (Path(runtime) / 'hypr' / instance / '.socket2.sock').exists():
@@ -67,8 +92,6 @@ def watch():
                 # early, and that signal is dropped.
                 defer = signature != previous and settings['features']['browser'] and wallpaper_refresh_busy()
                 if not defer and (signature != previous or time.monotonic() - last_try > 30):
-                    if signature != previous and settings['features']['sddm']:
-                        publish_sddm(config)
                     from rgb import apply
                     apply(config_home(), hostname())
                     if signature != previous and settings['features']['browser']:
@@ -76,6 +99,13 @@ def watch():
                         if script.exists():
                             subprocess.run(['/usr/bin/python3', str(script)], timeout=30, check=False)
                     previous, last_try = signature, time.monotonic()
+                if settings['features']['sddm']:
+                    # The wallpaper hook may write the packet after the palette.
+                    packet = config / 'wallust/assets/generated/login/theme.conf'
+                    stamp = packet.stat().st_mtime_ns if packet.is_file() else None
+                    if stamp != sddm_stamp:
+                        publish_sddm(config)
+                        sddm_stamp = stamp
                 if time.monotonic() - last_keepalive >= 1.6:
                     last_keepalive = time.monotonic()
                     from rgb import keepalive

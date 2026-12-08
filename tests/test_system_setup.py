@@ -10,8 +10,10 @@ class SystemSetupTests(unittest.TestCase):
     def test_sddm_staging_palette_and_disable_restore(self):
         with tempfile.TemporaryDirectory() as directory:
             prefix = Path(directory)
-            palette = prefix / 'palette.sh'
-            palette.write_text("wc_bg='123456'\nwc_fg='abcdef'\nwc_1='778899'\n")
+            palette = prefix / 'login'
+            palette.mkdir()
+            (palette / 'frame.png').write_bytes(b'frame')
+            (palette / 'theme.conf').write_text('[General]\nbgColor=#123456\nframe=frame.png\n')
             target = prefix / 'etc/sddm.conf.d/zz-voluta.conf'
             target.parent.mkdir(parents=True)
             target.write_text('[Theme]\nCurrent=old\n')
@@ -22,6 +24,12 @@ class SystemSetupTests(unittest.TestCase):
             config = prefix / 'usr/share/sddm/themes/voluta/theme.conf'
             self.assertTrue(config.is_symlink())
             self.assertIn('bgColor=#123456', config.read_text())
+            theme = prefix / 'usr/share/sddm/themes/voluta'
+            self.assertEqual((theme / 'shared/frame.png').read_bytes(), b'frame')
+            # The greeter imports the very card the session lock draws.
+            for name in ('LoginCard.qml', 'Backdrop.qml'):
+                self.assertEqual((theme / 'card' / name).read_bytes(),
+                                 (ROOT / 'session-lock/card' / name).read_bytes())
             subprocess.run(command + ['--disable'], check=True, capture_output=True)
             self.assertEqual(target.read_text(), '[Theme]\nCurrent=old\n')
 

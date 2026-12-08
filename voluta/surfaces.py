@@ -256,6 +256,212 @@ def publish_session_frame(assets, source, palette):
     write_changed(assets / 'session-edges.json', json.dumps(edges) + '\n')
 
 
+LOGIN_DIR = 'login'
+LOGIN_FALLBACK_WALLPAPER = Path('hypr/assets/school-of-athens.jpg')
+LOGIN_SCENE = Path('wallust/assets/scene')
+LOGIN_PORTAL = 'portal'
+
+
+def render_palette_sprite(path, palette):
+    """Tone-map painted scene art onto the palette, keeping its alpha.
+
+    Shadows sink to the background, midtones take the menu accent and the
+    highlights the foreground ink. Near-neutral marble then reads as one
+    palette-cast set instead of picking up stray hues.
+    """
+    bg, fg = palette['bg'], palette['fg']
+    accent = palette.get('2', palette.get('1', fg))
+    lift = lambda color, amount: tuple(round(c + (255 - c) * amount) for c in color)
+    mix = lambda a, b, amount: tuple(round(x + (y - x) * amount) for x, y in zip(a, b))
+    stops = ((0, bg), (70, mix(bg, accent, .55)), (150, lift(accent, .25)), (215, mix(accent, fg, .75)), (255, lift(fg, .35)))
+    lookup = []
+    for value in range(256):
+        for (low, start), (high, end) in zip(stops, stops[1:]):
+            if value <= high:
+                lookup.append(mix(start, end, (value - low) / (high - low)))
+                break
+    with Image.open(path) as original:
+        image = original.convert('RGBA')
+    luminance = ImageOps.autocontrast(ImageOps.grayscale(image), cutoff=(0, 1))
+    tinted = Image.merge('RGB', tuple(luminance.point([color[channel] for color in lookup]) for channel in range(3)))
+    tinted.putalpha(image.getchannel('A'))
+    return tinted
+
+
+def portal_opening(frame):
+    """Alpha of the arch's hollow. The portal stands open at the bottom, so the
+    last rows are closed before filling from the middle of the doorway."""
+    alpha = frame.getchannel('A')
+    solid = alpha.point(lambda value: 255 if value >= 128 else 0)
+    ImageDraw.Draw(solid).rectangle((0, frame.height - 6, frame.width, frame.height), fill=255)
+    bounds = solid.point(lambda value: 0 if value else 255).getbbox()
+    seed = (frame.width // 2, frame.height * 2 // 3)
+    if solid.getpixel(seed) != 0:
+        return Image.new('L', frame.size)
+    ImageDraw.floodfill(solid, seed, 128)
+    opening = solid.point(lambda value: 255 if value == 128 else 0)
+    box = opening.getbbox()
+    if not box or box[0] == 0 or box[1] == 0 or box[2] >= frame.width:
+        return Image.new('L', frame.size)
+    return ImageChops.multiply(opening, ImageOps.invert(alpha))
+
+
+def portal_content(opening):
+    """Usable rectangle in the doorway: below the arch's curve, inset a little."""
+    box = opening.getbbox()
+    if not box:
+        return None
+    rows = []
+    for y in range(box[1], box[3]):
+        row = opening.crop((0, y, opening.width, y + 1)).getbbox()
+        rows.append((y, row))
+    # The plinth may flare at the foot; the doorway is its typical row.
+    spans = sorted(row[2] - row[0] for _, row in rows if row)
+    widest = spans[len(spans) // 2]
+    top = next(y for y, row in rows if row and row[2] - row[0] >= widest * .95)
+    bottom = max(y for y, row in rows if row and row[2] - row[0] <= widest * 1.05)
+    left = sorted(row[0] for _, row in rows if row)[len(spans) // 2]
+    inset = round(widest * .06)
+    return {'left': left + inset, 'top': top + inset, 'width': widest - 2 * inset,
+            'height': bottom - top - 2 * inset}
+
+
+def publish_login_scene(target, palette, scene):
+    """Tint the scene sprites for this palette; returns the portal size or None."""
+    sources = sorted(Path(scene).glob('*.png')) if Path(scene).is_dir() else []
+    if not any(path.stem == LOGIN_PORTAL for path in sources):
+        for stale in target.glob('scene-*.png'):
+            stale.unlink()
+        (target / '.scene-stamp').unlink(missing_ok=True)
+        return None
+    stamp = hashlib.sha256(json.dumps([sorted((k, list(v)) for k, v in palette.items()),
+                                       [(p.name, p.stat().st_size, p.stat().st_mtime_ns) for p in sources]])
+                           .encode()).hexdigest()
+    outputs = [target / f'scene-{path.stem}.png' for path in sources if path.stem != LOGIN_PORTAL]
+    ready = [target / 'frame.png', target / 'glass.png', target / 'portal-content.json', *outputs]
+    stamp_file = target / '.scene-stamp'
+    if stamp_file.is_file() and stamp_file.read_text() == stamp and all(path.is_file() for path in ready):
+        with Image.open(target / 'frame.png') as frame:
+            return frame.size
+    size = None
+    for path in sources:
+        sprite = render_palette_sprite(path, palette)
+        if path.stem == LOGIN_PORTAL:
+            opening = portal_opening(sprite)
+            glass = Image.new('RGBA', sprite.size, (*palette['bg'], 0))
+            glass.putalpha(opening)
+            for name, image in (('frame.png', sprite), ('glass.png', glass)):
+                with BytesIO() as output:
+                    image.save(output, format='PNG')
+                    write_bytes_changed(target / name, output.getvalue())
+            content = portal_content(opening) or {'left': 0, 'top': 0, 'width': sprite.width, 'height': sprite.height}
+            write_changed(target / 'portal-content.json', json.dumps(content) + '\n')
+            size = sprite.size
+            continue
+        with BytesIO() as output:
+            sprite.save(output, format='PNG')
+            write_bytes_changed(target / f'scene-{path.stem}.png', output.getvalue())
+    keep = {path.name for path in outputs}
+    for stale in target.glob('scene-*.png'):
+        if stale.name not in keep:
+            stale.unlink()
+    write_changed(stamp_file, stamp)
+    return size
+
+
+def copy_changed(source, destination):
+    """Copy bytes atomically, leaving an identical destination untouched."""
+    data = Path(source).read_bytes()
+    if destination.is_file() and destination.read_bytes() == data:
+        return False
+    with tempfile.NamedTemporaryFile(dir=destination.parent, delete=False) as temporary:
+        temporary.write(data)
+        name = Path(temporary.name)
+    name.chmod(0o644)
+    name.replace(destination)
+    return True
+
+
+def login_avatar(home):
+    for name in ('.face.icon', '.face'):
+        path = Path(home) / name
+        if path.is_file() and path.stat().st_size <= 4 * 1024 * 1024:
+            return path
+    return None
+
+
+def publish_login_packet(assets, palette, wallpaper=None, root=ROOT, home=None):
+    """Write the one packet the SDDM greeter and the session lock both read.
+
+    The packet holds palette tokens, the session-menu frame geometry and
+    copies of the frame, glass, wallpaper and avatar, so a greeter that cannot
+    read the home directory still draws the same card as the lock.
+    """
+    import pwd
+
+    target = assets / LOGIN_DIR
+    target.mkdir(parents=True, exist_ok=True)
+    frame_size = publish_login_scene(target, palette, root / LOGIN_SCENE)
+    content = json.loads((target / 'portal-content.json').read_text()) if frame_size else None
+    if content is None:
+        # No scene artwork: fall back to the session-menu cherub frame.
+        for source, name in ((SESSION_FRAME.name, 'frame.png'), ('session-glass.png', 'glass.png')):
+            if (assets / source).is_file():
+                copy_changed(assets / source, target / name)
+        frame_size = SESSION_SIZE
+        content = {'left': 111, 'top': 311, 'width': 330, 'height': 585}
+        try:
+            content.update(json.loads((assets / 'session-content.json').read_text()))
+        except (OSError, ValueError):
+            pass
+    try:
+        name, fingerprint = copy_wallpaper(wallpaper, target)
+    except OSError:
+        name, fingerprint = None, ''
+    if name is None:
+        fallback = root / LOGIN_FALLBACK_WALLPAPER
+        if fallback.is_file():
+            name, fingerprint = copy_wallpaper(fallback, target)
+    avatar = login_avatar(home or Path.home())
+    avatar_name = ''
+    if avatar is not None:
+        avatar_name = 'avatar'
+        copy_changed(avatar, target / avatar_name)
+    else:
+        (target / 'avatar').unlink(missing_ok=True)
+    entry = pwd.getpwuid(os.getuid())
+    label = entry.pw_gecos.split(',')[0].strip() or entry.pw_name
+    values = {
+        'bgColor': hex_color(palette['bg']),
+        'fgColor': hex_color(palette['fg']),
+        'accentColor': hex_color(palette.get('2', palette.get('1', palette['fg']))),
+        'accent2Color': hex_color(palette.get('4', palette.get('1', palette['fg']))),
+        'alertColor': hex_color(palette.get('1', palette['fg'])),
+        'frame': 'frame.png' if (target / 'frame.png').is_file() else '',
+        'glass': 'glass.png' if (target / 'glass.png').is_file() else '',
+        'frameWidth': frame_size[0],
+        'frameHeight': frame_size[1],
+        'contentLeft': content['left'],
+        'contentTop': content['top'],
+        'contentWidth': content['width'],
+        'contentHeight': content['height'],
+        'scene': '1' if any(target.glob('scene-*.png')) else '',
+        'wallpaper': name or '',
+        'avatar': avatar_name,
+        'userName': entry.pw_name,
+        'userLabel': label,
+    }
+    stamps = [fingerprint]
+    for file in ('frame.png', 'glass.png', 'avatar', '.scene-stamp'):
+        path = target / file
+        stamps.append(f'{path.stat().st_mtime_ns}:{path.stat().st_size}' if path.is_file() else '-')
+    values['version'] = hashlib.sha256(json.dumps([values, stamps], sort_keys=True).encode()).hexdigest()[:16]
+    # Readers key off theme.conf, so it is written last.
+    text = '[General]\n' + ''.join(f'{key}={value}\n' for key, value in values.items())
+    write_changed(target / 'theme.conf', text)
+    return target
+
+
 def checkout_root(manifest, data):
     # Installed trees keep a recorded public checkout; live checkouts are ROOT.
     recorded = Path(manifest.get('source', str(ROOT)))
@@ -350,6 +556,7 @@ def refresh_frames():
             if use_checkout and (not installed.is_file() or installed.read_bytes() != content):
                 write_managed(installed, content, manifest, state, 0o644)
                 managed_changed = True
+        publish_login_packet(assets, palette, current_wallpaper(config), root)
         if managed_changed:
             atomic_write(state / 'install.json', manifest)
 
@@ -427,6 +634,7 @@ def publish(config=None, data=None, directory=None, host=None, root=ROOT):
     publish_notification_frame(assets, root / NOTIFICATION_FRAME, palette)
     publish_music_frame(assets, root / MUSIC_FRAME, palette)
     publish_session_frame(assets, root / SESSION_FRAME, palette)
+    publish_login_packet(assets, palette, current_wallpaper(config), root)
 
     settings, _ = resolve(directory, hostname(host))
     if not settings['features']['browser']:

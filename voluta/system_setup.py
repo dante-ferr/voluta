@@ -49,32 +49,36 @@ def main():
             if backup.exists():
                 shutil.move(backup, target)
             return
-        if args.palette is None or not args.palette.is_file():
-            raise SystemExit('Render Wallust first; SDDM needs its generated palette')
-        import re
-        text = args.palette.read_text()
-        colors = {}
-        for name, value in re.findall(r"^(wc_\w+)=['\"]?([0-9a-fA-F]{6})['\"]?\s*$", text, re.M):
-            colors[name] = '#' + value
-        if not all(k in colors for k in ('wc_bg', 'wc_fg', 'wc_1')):
-            raise SystemExit('Missing Wallust palette colors for SDDM')
+        if args.palette is None or not args.palette.is_dir() or not (args.palette / 'theme.conf').is_file():
+            raise SystemExit('Run `voluta update` first; SDDM needs the published login packet '
+                             '(~/.config/wallust/assets/generated/login)')
+        from runtime import mirror_login_packet, sddm_packet_dir
         theme = args.root / 'usr/share/sddm/themes/voluta'
         theme.mkdir(parents=True, exist_ok=True)
         replace(ROOT / 'sddm/Main.qml', theme / 'Main.qml')
         replace(ROOT / 'sddm/metadata.desktop', theme / 'metadata.desktop')
+        # The same card files the session lock imports.
+        for component in sorted((ROOT / 'session-lock/card').glob('*.qml')):
+            replace(component, theme / 'card' / component.name)
         uid = int(os.environ.get('SUDO_UID', str(os.getuid())))
-        palette_dir = args.root / f'var/lib/sddm/voluta-{uid}'
-        palette_dir.mkdir(parents=True, exist_ok=True)
-        palette_dir.chmod(0o755)
+        share = args.root / 'var/lib/voluta'
+        share.mkdir(parents=True, exist_ok=True)
+        share.chmod(0o755)
+        packet = sddm_packet_dir(uid, share)
+        packet.mkdir(exist_ok=True)
+        packet.chmod(0o755)
         if args.root == Path('/'):
-            os.chown(palette_dir, uid, -1)
-        shared_palette = palette_dir / 'theme.conf'
-        shared_palette.write_text('[General]\nbgColor=' + colors['wc_bg'] + '\nfgColor=' + colors['wc_fg'] + '\naccentColor=' + colors['wc_1'] + '\n')
-        shared_palette.chmod(0o644)
+            os.chown(packet, uid, -1)
+        if not mirror_login_packet(args.palette, packet):
+            raise SystemExit(f'Could not write {packet}')
         if args.root == Path('/'):
-            os.chown(shared_palette, uid, -1)
-        (theme / 'theme.conf').unlink(missing_ok=True)
-        (theme / 'theme.conf').symlink_to(shared_palette)
+            for path in packet.iterdir():
+                os.chown(path, uid, -1)
+        for name, destination in (('theme.conf', packet / 'theme.conf'), ('shared', packet)):
+            link = theme / name
+            if link.is_symlink() or link.is_file():
+                link.unlink()
+            link.symlink_to(destination)
         wall = ROOT / 'hypr/assets/school-of-athens.jpg'
         if wall.exists():
             (theme / 'Backgrounds').mkdir(exist_ok=True)

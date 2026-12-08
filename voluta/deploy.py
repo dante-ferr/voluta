@@ -13,7 +13,7 @@ import time
 import brave_profile
 from cli import ROOT, atomic_write, host_layer_path, layer_path, migrate_directory, resolve, read
 
-CONFIGS = ('hypr', 'waybar', 'kitty', 'rofi', 'wallust', 'fastfetch', 'swaync', 'music', 'session-menu', 'walltag', 'wlogout', 'xdg-desktop-portal', 'gsimplecal')
+CONFIGS = ('hypr', 'waybar', 'kitty', 'rofi', 'wallust', 'fastfetch', 'swaync', 'music', 'session-menu', 'session-lock', 'walltag', 'wlogout', 'xdg-desktop-portal', 'gsimplecal')
 # Theme sources and runtime support must remain siblings in the installed tree.
 SOURCES = (*CONFIGS, 'voluta', 'bin', 'dolphin', 'kvantum', 'deps', 'sddm', 'integrations', 'brave', 'packaging')
 # walltag: default install from the Walltag pacman repo (deps/walltag.conf); VOLUTA_WALLTAG_FROM=src for cargo.
@@ -740,6 +740,8 @@ def _install(directory, host, skip_deps=False, dry_run=False):
     # Both consumers link the one shared effect source into that import root.
     for consumer in ('rofi', 'swaync', 'music', 'session-menu'):
         link(current / consumer / 'effects', current / 'wallust/effects', manifest, state)
+    # SDDM's test mode and the installed theme read the lock's card sources.
+    link(current / 'sddm/card', current / 'session-lock/card', manifest, state)
     for local_name in ('monitors.conf', 'workspaces.conf'):
         previous = config / 'hypr' / local_name
         destination = current / 'hypr' / local_name
@@ -862,7 +864,7 @@ def activate_system_modules(settings, manifest, skip_system):
         if not wanted:
             command.append('--disable')
         elif name == 'sddm':
-            command.extend(['--palette', str(locations()[0] / 'hypr/wallust/colors-shell.sh')])
+            command.extend(['--palette', str(locations()[0] / 'wallust/assets/generated/login')])
         if os.geteuid() != 0:
             command.insert(0, 'sudo')
         subprocess.run(command, check=True)
@@ -1048,7 +1050,7 @@ def dispatch(args, directory, host):
             if args.disable:
                 command.append('--disable')
             if args.module == 'sddm' and not args.disable:
-                command.extend(['--palette', str(locations()[0] / 'hypr/wallust/colors-shell.sh')])
+                command.extend(['--palette', str(locations()[0] / 'wallust/assets/generated/login')])
             if os.geteuid() != 0:
                 command.insert(0, 'sudo')
             subprocess.run(command, check=True)

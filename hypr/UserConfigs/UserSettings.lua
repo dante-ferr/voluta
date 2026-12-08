@@ -56,8 +56,8 @@ hl.config({
     misc = {
         vrr = 0,
         disable_hyprland_logo = true,
-        -- Lets Super+Alt+L spawn a fresh hyprlock if the previous one died
-        -- during resume ("Oopsie daisy") instead of wedging the session.
+        -- Lets LockScreen.sh replace a locker that died while locked
+        -- (hyprlock fallback) instead of wedging the session.
         allow_session_lock_restore = true,
     },
 })

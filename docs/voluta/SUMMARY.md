@@ -10,6 +10,7 @@
   - [Shared appearance](integrations/theme.md)
   - [Brave with Prismwing and Gallery](integrations/brave.md)
   - [Architectural surfaces and Gallery](integrations/surfaces.md)
+  - [Login and lock screen](integrations/login.md)
   - [Wallust RGB integration](integrations/rgb.md)
     - [Custom animation research](integrations/rgb_research.md)
 - [Engineering](engineering/index.md)

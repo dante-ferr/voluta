@@ -83,3 +83,13 @@ execution: display wake and renderer recovery succeeded, configerrors was empty,
 and the idle daemon held its sleep delay inhibitor. A physical suspend/resume
 with password entry remains to be checked; live hook execution alone does not
 prove an intermittent freeze is eliminated.
+
+## Quickshell session lock (2026-12-08)
+
+The lock is now the shared login card drawn by Quickshell
+(`session-lock/lock.qml`), launched only through `LockScreen.sh`. hyprlock remains
+the fallback when the Quickshell lock does not report a secure session within
+4 seconds, or exits while the session is still locked. Idle profiles call
+`LockScreen.sh`; resume hooks use `LockScreen.sh --running` instead of
+`pidof hyprlock`. See [Login and lock screen](../integrations/login.md).
+Physical suspend/resume with this locker on `frank` remains to be checked.

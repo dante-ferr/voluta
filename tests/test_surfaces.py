@@ -60,7 +60,9 @@ class SurfaceTests(unittest.TestCase):
 
     def test_core_frames_without_browser_activation(self):
         lookup = self.publish(False)
-        lookup.assert_not_called()
+        # Only the shared login/lock packet needs the wallpaper without a browser.
+        lookup.assert_called_once()
+        self.assertTrue((self.frames / 'login/theme.conf').is_file())
         self.assertFalse(self.gallery.exists())
         frame = ET.parse(self.frames / 'panel-frame.svg').getroot()
         self.assertEqual((frame.get('width'), frame.get('height')), ('720', '640'))

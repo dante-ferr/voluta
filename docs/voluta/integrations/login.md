@@ -1,0 +1,63 @@
+# Login and lock screen
+
+Startup (SDDM) and the session lock draw the same screen: one QML card and one
+animated cyber-baroque scene, shared verbatim by both hosts.
+
+| Piece | Path | Role |
+| --- | --- | --- |
+| Card | `session-lock/card/LoginCard.qml` | Clock, avatar, password field, sessions and power (greeter only). Draws only; the host checks the password. |
+| Scene | `session-lock/card/Scene.qml` | Gloria rays, HUD rings with a Latin inscription, floating angels and ornaments, rising motes. Instantiated twice by the card: `plane: "back"` behind the portal and `"front"` before it, never over the form. |
+| Backdrop | `session-lock/card/Backdrop.qml` | Blurred current wallpaper, palette veil, vignette and corner brackets. |
+| Greeter host | `sddm/Main.qml` | Feeds `userModel`, `sessionModel` and `sddm.login`. `sddm/card` links to the shared card. |
+| Lock host | `session-lock/lock.qml` | Quickshell `WlSessionLock` + `PamContext` (the `hyprlock` PAM service when present, otherwise `login`). |
+| Launcher | `hypr/scripts/LockScreen.sh` | Used by the keybind, wlogout, the session menu, hypridle and the resume hooks. |
+
+## Artwork and palette
+
+The scene art lives untinted in `wallust/assets/scene/`: `portal.png` plus named
+sprites. `tools/slice_scene.py SOURCE_DIR` rebuilds them from generated sheets
+(transparent PNGs), splitting each sheet by alpha connectivity.
+
+`surfaces.publish_login_packet` writes `~/.config/wallust/assets/generated/login/`
+on every palette refresh: `theme.conf` (palette tokens, frame geometry, file
+names, `scene=1`), the tinted `frame.png` (portal), `glass.png` (its doorway),
+`scene-*.png`, the wallpaper and an optional avatar (`~/.face.icon` or
+`~/.face`). Sprites are tone-mapped from luminance: shadows to the background,
+midtones to the menu accent, highlights to the foreground. Tinting is skipped
+when the palette and art are unchanged. Without scene art the packet falls back
+to the session-menu cherub frame.
+
+The doorway rectangle is measured from the portal's alpha: the open foot of the
+arch is closed, the hollow is flood-filled, and the form sits below the arch's
+curve using the median doorway width (the plinth flares at the foot).
+
+## Greeter installation
+
+`voluta system-setup sddm` (sudo) copies `Main.qml` and the card files into
+`/usr/share/sddm/themes/voluta`, creates `/var/lib/voluta/sddm-<uid>/` owned by
+the user, and links `theme.conf` and `shared/` there. The palette watcher
+mirrors the packet into that directory whenever `login/theme.conf` changes, so
+later palettes reach the greeter without sudo.
+
+## Lock safety
+
+- `LockScreen.sh` holds a runtime flock for the locker's lifetime; `--running`
+  reports it (or a stray hyprlock) for hooks.
+- `lock.qml` writes `$XDG_RUNTIME_DIR/voluta-lock.ready` once the compositor
+  reports the session secure. Without it within 4 s the launcher stops Quickshell
+  and starts hyprlock (`--no-fade-in --grace 0`).
+- If the Quickshell lock exits while `hyprctl locked` is still true, hyprlock
+  takes over through `misc:allow_session_lock_restore`.
+- The scene stays still until one second after the lock is secure (`motion`),
+  and uses render-thread animators only.
+- `VOLUTA_LOCKER=hyprlock` skips the Quickshell lock entirely.
+
+## Validation status
+
+Checked: unit tests for the packet, greeter mirror, staging install and launcher
+probe; the real `sddm-greeter-qt6 --test-mode` on the 2560×1440 and portrait
+1080×1920 outputs; Quickshell loading `lock.qml` without locking.
+
+Not yet checked: a real lock with password entry, suspend/resume on `frank`
+(NVIDIA) and `frank-notebook`, and the installed greeter at boot. On portrait
+outputs the portal fills the width and the side angels fall off-screen.

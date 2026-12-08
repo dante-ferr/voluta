@@ -1,0 +1,149 @@
+"""Shared login card: packet publication, greeter mirror and lock wiring."""
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'voluta'))
+
+import runtime  # noqa: E402
+import surfaces  # noqa: E402
+
+PALETTE = {'bg': (4, 2, 3), 'fg': (255, 166, 180), '1': (139, 59, 66), '2': (143, 77, 108), '4': (130, 15, 33)}
+
+
+def conf(path):
+    return dict(line.split('=', 1) for line in path.read_text().splitlines() if '=' in line)
+
+
+class LoginPacketTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        self.assets = self.root / 'assets'
+        self.assets.mkdir()
+        (self.assets / 'session-frame.png').write_bytes(b'frame')
+        (self.assets / 'session-glass.png').write_bytes(b'glass')
+        (self.assets / 'session-content.json').write_text('{"left": 121, "top": 311, "width": 310, "height": 575}\n')
+        self.wallpaper = self.root / 'wall.jpg'
+        self.wallpaper.write_bytes(b'wallpaper')
+        self.home = self.root / 'home'
+        self.home.mkdir()
+
+    def test_without_scene_art_the_packet_uses_the_session_frame(self):
+        target = surfaces.publish_login_packet(self.assets, PALETTE, self.wallpaper, root=self.root, home=self.home)
+        values = conf(target / 'theme.conf')
+        self.assertEqual(values['bgColor'], '#040203')
+        self.assertEqual(values['accentColor'], '#8f4d6c')
+        self.assertEqual(values['accent2Color'], '#820f21')
+        self.assertEqual(values['alertColor'], '#8b3b42')
+        self.assertEqual((values['contentLeft'], values['contentHeight']), ('121', '575'))
+        self.assertEqual((target / values['frame']).read_bytes(), b'frame')
+        self.assertEqual((target / values['glass']).read_bytes(), b'glass')
+        self.assertEqual((target / values['wallpaper']).read_bytes(), b'wallpaper')
+        self.assertEqual(values['avatar'], '')
+        self.assertEqual(values['scene'], '')
+
+    def test_scene_packet_tints_every_sprite_and_measures_the_doorway(self):
+        target = surfaces.publish_login_packet(self.assets, PALETTE, self.wallpaper, home=self.home)
+        values = conf(target / 'theme.conf')
+        self.assertEqual(values['scene'], '1')
+        sources = {path.stem for path in (ROOT / surfaces.LOGIN_SCENE).glob('*.png')} - {surfaces.LOGIN_PORTAL}
+        self.assertEqual({path.name[6:-4] for path in target.glob('scene-*.png')}, sources)
+        from PIL import Image
+        with Image.open(target / 'frame.png') as frame, Image.open(target / 'glass.png') as glass:
+            self.assertEqual((int(values['frameWidth']), int(values['frameHeight'])), frame.size)
+            left, top = int(values['contentLeft']), int(values['contentTop'])
+            right = left + int(values['contentWidth'])
+            bottom = top + int(values['contentHeight'])
+            # The form rectangle lies wholly inside the transparent doorway.
+            opening = glass.getchannel('A')
+            for point in ((left, top), (right - 1, top), (left, bottom - 1), (right - 1, bottom - 1)):
+                self.assertGreater(opening.getpixel(point), 200, point)
+            self.assertGreater(int(values['contentWidth']), 200)
+        # Unchanged palette and art skip the tinting pass.
+        stamp = (target / 'scene-cloud.png').stat().st_mtime_ns
+        surfaces.publish_login_packet(self.assets, PALETTE, self.wallpaper, home=self.home)
+        self.assertEqual((target / 'scene-cloud.png').stat().st_mtime_ns, stamp)
+
+    def test_avatar_and_fallback_wallpaper(self):
+        (self.home / '.face').write_bytes(b'face')
+        fallback = self.root / surfaces.LOGIN_FALLBACK_WALLPAPER
+        fallback.parent.mkdir(parents=True)
+        fallback.write_bytes(b'athens')
+        target = surfaces.publish_login_packet(self.assets, PALETTE, None, root=self.root, home=self.home)
+        values = conf(target / 'theme.conf')
+        self.assertEqual((target / values['avatar']).read_bytes(), b'face')
+        self.assertEqual((target / values['wallpaper']).read_bytes(), b'athens')
+
+    def test_version_changes_with_palette(self):
+        target = surfaces.publish_login_packet(self.assets, PALETTE, self.wallpaper, root=self.root, home=self.home)
+        first = conf(target / 'theme.conf')['version']
+        surfaces.publish_login_packet(self.assets, {**PALETTE, '2': (1, 2, 3)}, self.wallpaper, root=self.root, home=self.home)
+        self.assertNotEqual(conf(target / 'theme.conf')['version'], first)
+
+    def test_greeter_mirror_is_readable_and_prunes_stale_files(self):
+        source = surfaces.publish_login_packet(self.assets, PALETTE, self.wallpaper, root=self.root, home=self.home)
+        share = self.root / 'share'
+        share.mkdir()
+        (share / 'old.png').write_bytes(b'stale')
+        self.assertTrue(runtime.mirror_login_packet(source, share))
+        self.assertFalse((share / 'old.png').exists())
+        self.assertFalse((share / '.wallpaper-version').exists())
+        for path in share.iterdir():
+            self.assertEqual(path.stat().st_mode & 0o777, 0o644, path.name)
+        self.assertEqual((share / 'theme.conf').read_text(), (source / 'theme.conf').read_text())
+        self.assertFalse(runtime.mirror_login_packet(source, self.root / 'missing'))
+
+
+class LockWiringTests(unittest.TestCase):
+    def test_greeter_and_lock_import_the_same_card(self):
+        self.assertEqual((ROOT / 'sddm/card').resolve(), (ROOT / 'session-lock/card').resolve())
+        for host in (ROOT / 'sddm/Main.qml', ROOT / 'session-lock/lock.qml'):
+            text = host.read_text()
+            self.assertIn('import "card"', text)
+            self.assertIn('LoginCard {', text)
+            self.assertIn('Backdrop {', text)
+            self.assertIn('scenePacket:', text)
+        card = (ROOT / 'session-lock/card/LoginCard.qml').read_text()
+        self.assertEqual(card.count('Scene {'), 2)
+        # Every sprite the scene names is published from the tracked art.
+        scene = (ROOT / 'session-lock/card/Scene.qml').read_text()
+        import re
+        named = set(re.findall(r'\["([a-z-]+)", -?\d', scene))
+        art = {path.stem for path in (ROOT / surfaces.LOGIN_SCENE).glob('*.png')}
+        self.assertTrue(named)
+        self.assertLessEqual(named, art)
+
+    def test_idle_and_resume_go_through_the_launcher(self):
+        self.assertIn('lock_cmd = ~/.config/hypr/scripts/LockScreen.sh', (ROOT / 'hypr/hypridle.conf').read_text())
+        launcher = (ROOT / 'hypr/scripts/LockScreen.sh').read_text()
+        self.assertIn('run_hyprlock', launcher)
+        self.assertIn('VOLUTA_LOCK_READY', launcher)
+
+    def test_running_probe_reports_a_held_lock(self):
+        with tempfile.TemporaryDirectory() as runtime_dir:
+            env = {**os.environ, 'XDG_RUNTIME_DIR': runtime_dir}
+            script = str(ROOT / 'hypr/scripts/LockScreen.sh')
+            # pgrep may see a real hyprlock on a live desktop; only assert the flock path then.
+            idle = subprocess.run(['bash', script, '--running'], env=env).returncode
+            holder = subprocess.Popen(['flock', str(Path(runtime_dir) / 'voluta-session-lock.lock'), 'sleep', '5'])
+            try:
+                for _ in range(50):
+                    if subprocess.run(['bash', script, '--running'], env=env).returncode == 0:
+                        break
+                    subprocess.run(['sleep', '0.05'])
+                self.assertEqual(subprocess.run(['bash', script, '--running'], env=env).returncode, 0)
+            finally:
+                holder.terminate()
+                holder.wait()
+            if subprocess.run(['pgrep', '-x', 'hyprlock'], capture_output=True).returncode != 0:
+                self.assertEqual(idle, 1)
+
+
+if __name__ == '__main__':
+    unittest.main()
