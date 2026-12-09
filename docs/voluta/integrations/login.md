@@ -54,12 +54,12 @@ logind reports `PreparingForSleep`.
 
 ## Entering
 
-An accepted password zooms the main display into the portal (0.9 s) while the
+An accepted password zooms the main display into the portal (0.6 s, the greeter too) while the
 doorway's darkness closes over it. On the lock, the session then unlocks and
 click-through `voluta-unlock` overlays, prepared underneath, play the exit from
-the tunnel (3.2 s, `card/Daylight.qml`): a blurred, arched tunnel mouth grows from a
-single point in the darkness, the desktop's own light areas bloom in their colors and settle as
-the eyes adjust, and each painting lifts off the top. Timers, not
+the tunnel (1.8 s, `card/Daylight.qml`): a blurred, arched tunnel mouth grows from a
+single point in the darkness, the desktop's own light areas bloom in their colors
+and fade by three quarters of the exit, and each painting lifts off the top. Timers, not
 animations, drive the unlock and exit. The locker lives until the reveal ends; a
 lock request in that time waits for it, then locks.
 

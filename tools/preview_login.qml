@@ -29,8 +29,8 @@ Window {
     property real reveal: Qt.application.arguments.indexOf("revealing") >= 0 ? 0.3 : 0
     SequentialAnimation {
         id: depart
-        NumberAnimation { target: win; property: "departure"; to: 1; duration: 900; easing.type: Easing.InOutSine }
-        NumberAnimation { target: win; property: "reveal"; to: 1; duration: 3200 }
+        NumberAnimation { target: win; property: "departure"; to: 1; duration: 600; easing.type: Easing.InOutSine }
+        NumberAnimation { target: win; property: "reveal"; to: 1; duration: 1800 }
     }
 
     property real arrival: Qt.application.arguments.indexOf("arriving") >= 0 ? 0.35 : 1

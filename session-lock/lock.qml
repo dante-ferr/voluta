@@ -121,7 +121,7 @@ ShellRoot {
         target: root
         property: "departure"
         to: 1
-        duration: 900
+        duration: 600
         easing.type: Easing.InOutSine
     }
     NumberAnimation {
@@ -130,11 +130,12 @@ ShellRoot {
         property: "reveal"
         to: 1
         // Linear; Daylight shapes its own opening and glare.
-        duration: 3200
+        duration: 1800
     }
     Timer {
         id: release
-        interval: 950
+        // Just after the zoom, which must finish before the unlock.
+        interval: 650
         onTriggered: {
             lock.locked = false;
             open.start();
@@ -145,7 +146,7 @@ ShellRoot {
     }
     Timer {
         id: finish
-        interval: 4250
+        interval: 2550
         onTriggered: Qt.quit()
     }
 

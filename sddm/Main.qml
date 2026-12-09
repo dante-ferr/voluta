@@ -53,7 +53,7 @@ Item {
         target: root
         property: "departure"
         to: 1
-        duration: 900
+        duration: 600
         easing.type: Easing.InOutSine
     }
 

@@ -11,9 +11,9 @@ Item {
     property color base: "#101014"
     // Picture of this screen's desktop; without one there is no bloom.
     property url snapshot: ""
-    // Quick to dazzle, held while the opening widens, slow to fade.
-    readonly property real glare: progress < 0.15 ? smooth(progress / 0.15)
-                                                  : 1 - smooth((progress - 0.4) / 0.6)
+    // Quick to dazzle, held while the opening widens, gone by three quarters.
+    readonly property real glare: progress < 0.1 ? smooth(progress / 0.1)
+                                                 : 1 - smooth((progress - 0.25) / 0.5)
     // Half-width of the mouth: a one-pixel point that grows ever faster, like
     // walking towards it, until its blurred edge is past every corner.
     readonly property real passedMouth: Math.max(width, height) * 1.4
