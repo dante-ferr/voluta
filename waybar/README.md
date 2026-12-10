@@ -76,3 +76,14 @@ paints that window from the Voluta palette and gives the month grid room to
 breathe. `gsimplecal/lib/libgsimplecal_center.so` (build with
 `make -C gsimplecal`) recenters day digits that GtkCalendar would otherwise
 pin to the top of each cell.
+
+## Workspace window icons
+
+`window-rewrite` in `config` maps each window to a Nerd Font glyph, which takes
+the workspace label color. Unlisted apps get a generic window glyph. Terminal
+windows running an agent CLI, and browser tabs on YouTube or GitHub, are matched
+by title.
+
+Waybar searches each rule case-insensitively and does not keep file order among
+rules of the same kind. Anchor new rules as `class<(...)>` and add an app to one
+rule only. Find a window's class with `hyprctl clients -j | jq '.[].class'`.
