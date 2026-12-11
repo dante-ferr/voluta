@@ -12,6 +12,8 @@ Item {
     property color base: "#101014"
     property color accent: "#b08a5a"
 
+    readonly property bool ready: source.toString() === "" || wall.status === Image.Ready || wall.status === Image.Error
+
     function tint(color, alpha) { return Qt.rgba(color.r, color.g, color.b, alpha); }
 
     Rectangle {

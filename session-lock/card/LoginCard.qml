@@ -37,6 +37,13 @@ Item {
     // 0 at rest, 1 once the view has passed through the doorway. The card must
     // be centred in its parent.
     property real departure: 0
+    // 0 to 1 as the card first appears; the form rises and fades in late.
+    property real entrance: 1
+    // Hosts set this from their backdrop; the arrival waits for every image.
+    property bool groundReady: true
+    readonly property bool assetsReady: groundReady
+        && (glassSource.toString() === "" || glass.status !== Image.Loading)
+        && (frameSource.toString() === "" || frame.status !== Image.Loading)
     readonly property real doorX: (content.x + content.width / 2) * s
     readonly property real doorY: (content.y + content.height / 2) * s
     // Enough for the doorway to cover the whole screen.
@@ -178,9 +185,12 @@ Item {
             border.color: card.tint(card.accent, 0.6)
         }
         Image {
+            id: frame
             anchors.fill: parent
             source: card.frameSource
             asynchronous: true
+            opacity: status === Image.Ready ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: 350; easing.type: Easing.OutCubic } }
             smooth: true
             mipmap: true
         }
@@ -262,8 +272,9 @@ Item {
         id: aperture
         // The form is gone before it grows large.
         opacity: Math.max(0, 1 - card.departure * 3)
+                 * Math.min(1, Math.max(0, (card.entrance - 0.35) / 0.55))
         x: card.content.x * card.s
-        y: card.content.y * card.s
+        y: card.content.y * card.s + (1 - Math.min(1, Math.max(0, (card.entrance - 0.35) / 0.65))) * 22 * card.u
         width: card.content.width * card.s
         height: card.content.height * card.s
 

@@ -30,10 +30,28 @@ ShellRoot {
     property bool messageIsError: false
     // The scene stays still until a second after the lock is secure.
     property bool motion: false
+    // The arrival begins once the compositor has locked and every image is
+    // decoded, so nothing pops in during it.
+    property bool secured: false
+    readonly property bool loaded: surfaces.instances.length > 0
+        && surfaces.instances.every(entry => entry.assetsReady)
+    onLoadedChanged: begin()
+    function begin() {
+        if (!secured || !loaded || leaving || begun)
+            return;
+        begun = true;
+        motionDelay.start();
+        if (arrival < 1)
+            arrive.start();
+    }
+    property bool begun: false
 
     // 0 while the screen is still dark, 1 at rest: the view backs out of the
     // portal and the paintings come down. The form takes keys throughout.
     property real arrival: Quickshell.env("VOLUTA_LOCK_ENTRANCE") === "0" ? 1 : 0
+    // The exit played backwards comes first: the desktop as it was, shrinking
+    // into the tunnel's mouth until only darkness is left (0 to 1).
+    property real closing: Quickshell.env("VOLUTA_LOCK_ENTRANCE") === "0" ? 1 : 0
 
     // After PAM accepts: enter the portal on the locked screen, unlock, then
     // reveal the desktop through overlays that were prepared underneath.
@@ -52,6 +70,7 @@ ShellRoot {
         leaving = true;
         settle.stop();
         arrive.stop();
+        closing = 1;
         arrival = 1;
         // These timers, not the animations, guarantee the unlock and the exit.
         release.start();
@@ -98,21 +117,33 @@ ShellRoot {
             surfaces.instances[i]?.fail(text);
     }
 
-    NumberAnimation {
+    SequentialAnimation {
         id: arrive
-        target: root
-        property: "arrival"
-        to: 1
-        duration: 1000
-        easing.type: Easing.OutCubic
+        NumberAnimation {
+            target: root
+            property: "closing"
+            to: 1
+            duration: 1700
+            easing.type: Easing.InOutSine
+        }
+        NumberAnimation {
+            target: root
+            property: "arrival"
+            to: 1
+            duration: 1400
+            easing.type: Easing.OutCubic
+        }
     }
     // Shows the prompt even if the secure signal or the animation never comes.
     Timer {
         id: settle
-        interval: 2500
+        interval: 5000
         running: true
         onTriggered: {
             arrive.stop();
+            root.begun = true;
+            motionDelay.start();
+            root.closing = 1;
             root.arrival = 1;
         }
     }
@@ -152,7 +183,7 @@ ShellRoot {
 
     Timer {
         id: motionDelay
-        interval: 1000
+        interval: 500
         onTriggered: root.motion = true
     }
 
@@ -199,9 +230,8 @@ ShellRoot {
 
         onSecureChanged: {
             if (secure) {
-                motionDelay.start();
-                if (root.arrival < 1)
-                    arrive.start();
+                root.secured = true;
+                root.begin();
             }
             if (secure && root.readyFile !== "")
                 Quickshell.execDetached(["/bin/sh", "-c", "printf ready > \"$1\"", "sh", root.readyFile]);
@@ -221,7 +251,10 @@ ShellRoot {
             onArtChanged: Qt.callLater(takeKeys)
 
             Backdrop {
+                id: ground
                 visible: !surface.art
+                // Fades in first, so late-decoded images never pop.
+                opacity: Math.min(1, root.arrival * 2.5)
                 anchors.fill: parent
                 source: root.file("wallpaper")
                 base: root.value("bgColor", "#101014")
@@ -232,6 +265,9 @@ ShellRoot {
                 id: card
                 visible: !surface.art
                 departure: Math.max(root.departure, (1 - root.arrival) * 0.45)
+                entrance: root.arrival
+                groundReady: ground.ready && closer.ready
+                opacity: Math.min(1, root.arrival * 3)
                 anchors.centerIn: parent
                 Component.onCompleted: {
                     surfaces.add(card);
@@ -266,7 +302,7 @@ ShellRoot {
             Rectangle {
                 anchors.fill: parent
                 visible: !surface.art && opacity > 0
-                opacity: Math.max(0, 1 - root.arrival * 1.6)
+                opacity: Math.max(0, 1 - root.arrival * 1.25)
                 color: root.value("bgColor", "#101014")
             }
 
@@ -275,6 +311,46 @@ ShellRoot {
                 visible: !surface.art && opacity > 0
                 departure: root.departure
                 color: root.value("bgColor", "#101014")
+            }
+
+            // Where the lock begins: the desktop as it was, drawn into the
+            // tunnel's mouth, the exit's mirror image.
+            Item {
+                id: closer
+                anchors.fill: parent
+                visible: !surface.art && root.closing < 1
+                readonly property url snapshot: root.shots !== "" && surface.screen
+                    ? "file://" + root.shots + "/" + surface.screen.name + ".ppm" : ""
+                readonly property bool ready: snapshot.toString() === "" || shot.status !== Image.Loading
+                readonly property real passed: Math.max(width, height) * 1.4
+                readonly property real mouth: 0.5 + passed * Math.pow(1 - root.closing, 2.6)
+
+                Image {
+                    id: shot
+                    anchors.fill: parent
+                    source: closer.snapshot
+                    // Decoded before the first frame, so the lock never opens on black.
+                    asynchronous: false
+                    cache: false
+                }
+                ShaderEffect {
+                    anchors.fill: parent
+                    property color base: root.value("bgColor", "#101014")
+                    property size size: Qt.size(width, height)
+                    property real radius: closer.mouth
+                    property real softness: Math.max(0.5, closer.mouth * 0.22)
+                    fragmentShader: "card/shaders/tunnel.frag.qsb"
+                }
+            }
+
+            // The desktop just before the lock, which a painting comes down over.
+            Image {
+                anchors.fill: parent
+                visible: surface.art && root.arrival < 1
+                source: closer.snapshot
+                // Decoded before the first frame, so the lock never opens on black.
+                asynchronous: false
+                cache: false
             }
 
             Loader {

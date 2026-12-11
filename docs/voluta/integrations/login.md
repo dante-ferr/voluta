@@ -46,11 +46,16 @@ tones as the scene, keeping a fifth of the original paint. Replace
 
 ## Arriving
 
-When the lock appears, the view backs out of the portal from darkness and the
-paintings come down from the top (1 s). It starts only once the compositor
-reports the session secure, takes keys throughout, and a 2.5 s timer shows the
-prompt regardless. `LockScreen.sh` skips it (`VOLUTA_LOCK_ENTRANCE=0`) when
-logind reports `PreparingForSleep`.
+The lock begins where the exit ends, played backwards. Its first picture is the
+desktop as `LockScreen.sh` photographed it (the same `grim` pictures the unlock
+bloom uses), so the screen no longer cuts to black. The desktop then shrinks into
+the tunnel's mouth (1.7 s, the `card/shaders/tunnel.frag` shape of the exit) until only
+darkness is left, the view backs out of the portal from that darkness and the form
+fades in (1.4 s); on other displays the desktop stays until a painting comes down
+over it. It starts only once the compositor reports the session secure and the
+wallpaper, glass and frame are decoded (the desktop picture is decoded before the first frame, so nothing blinks), takes keys throughout, and a 5 s
+timer shows the prompt regardless. `LockScreen.sh` skips it
+(`VOLUTA_LOCK_ENTRANCE=0`) when logind reports `PreparingForSleep`.
 
 ## Entering
 
@@ -135,7 +140,7 @@ win; setup comments that key out (keeping `sddm.conf.pre-voluta`) and
   and starts hyprlock (`--no-fade-in --grace 0`).
 - If the Quickshell lock exits while `hyprctl locked` is still true, hyprlock
   takes over through `misc:allow_session_lock_restore`.
-- The scene stays still until one second after the lock is secure (`motion`),
+- The scene stays still until half a second after the arrival begins (`motion`),
   and uses render-thread animators only.
 - `VOLUTA_LOCKER=hyprlock` skips the Quickshell lock entirely.
 
