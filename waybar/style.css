@@ -169,8 +169,8 @@ box.modules-right {
    clamps this label, and
    the window-title label, to the bar font's line so neither can grow the bar. */
 #workspaces button {
-    padding: 2px 10px;
-    margin: 0;
+    padding: 2px 8px;
+    margin: 0 2px 0 0;
     color: @foreground;
     background-color: #101017;
     border-radius: 0px;
@@ -317,8 +317,8 @@ box.modules-right {
     /* Bluetooth is symmetric. The wifi glyph overshoots its advance to the
        right, so it takes more padding on the right to look centred.
        Group separation comes from the neighbouring modules' padding. */
-    padding-left: 2px;
-    padding-right: 7px;
+    padding-left: 8px;
+    padding-right: 10px;
 }
 
 #network:hover {
@@ -335,8 +335,8 @@ box.modules-right {
 #bluetooth {
     color: @accent13;
     font-size: 13px;
-    padding-left: 5px;
-    padding-right: 5px;
+    padding-left: 8px;
+    padding-right: 8px;
     border-left: none;
 }
 
@@ -357,7 +357,7 @@ box.modules-right {
 /* PulseAudio (Icon Only) — right outer edge of the status plate, facing the medallion. */
 #pulseaudio {
     margin-right: 0px;
-    padding-left: 15px; /* group gap after bluetooth */
+    padding-left: 8px; /* matches the bluetooth side of the seam */
     color: @accent14;
     font-size: 13px;
     padding-right: 11px;
@@ -373,7 +373,10 @@ box.modules-right {
 #temperature {
     color: @accent11;
     font-size: 13px;
-    padding-right: 18px; /* group gap before wifi */
+    /* The thermometer ink sits left of its advance box, so it takes more
+       padding on the left to look centred between the two seams. */
+    padding-left: 9px;
+    padding-right: 8px;
 }
 
 #temperature.critical {
