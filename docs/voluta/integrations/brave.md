@@ -48,6 +48,19 @@ nearest one for each group from the Wallust palette (see below).
 Run `make doctor` to see which of these steps are still open. Its Brave section
 reads the profile's `Preferences` file without writing to it.
 
+## Interface font
+
+Brave's own interface (tab strip, sidebar, address bar) takes its font family
+and weight from GTK's `label` style in the shared GTK font block; it ignores GTK
+for size and letter spacing. Chromium cannot load every installed family on
+every host: on some, Monaspace silently falls back to Noto Sans. The block
+therefore lists the base family of a style name ("Monaspace Argon Light" also
+as "Monaspace Argon" plus `font-weight: 300`) and then `typography.ui.fallback`.
+The light font theme sets that fallback to JetBrains Mono, so Brave shows
+JetBrains Mono Light where it cannot load Monaspace. Restart Brave after a
+font change. Websites keep their own fonts: Voluta does not change Brave's page
+font settings (`brave://settings/fonts`).
+
 ## Prismwing (website favicons)
 
 Prismwing is a separate project. Voluta only publishes its palette JSON and, when

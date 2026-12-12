@@ -351,13 +351,39 @@ def waybar_labels_block(design):
     )
 
 
+WEIGHT_WORDS = {"thin": 100, "extralight": 200, "ultralight": 200, "light": 300, "regular": 400,
+                "medium": 500, "semibold": 600, "demibold": 600, "bold": 700, "extrabold": 800,
+                "ultrabold": 800, "black": 900, "heavy": 900}
+
+
+def split_weight(family):
+    """('Monaspace Argon Light') -> ('Monaspace Argon', 300); other names return (family, None)."""
+    base, _, word = family.rpartition(" ")
+    weight = WEIGHT_WORDS.get(word.lower())
+    return (base, weight) if base and weight else (family, None)
+
+
 def gtk_font_block(design):
+    """GTK CSS font for every app, Brave's interface included.
+
+    Chromium takes its interface font from GTK's `label` style, but cannot load
+    every installed family on every system (Monaspace, for one, falls back to
+    Noto Sans on some hosts) and then walks this list. So the stack also gives
+    the base family of a style name ("Monaspace Argon Light" -> "Monaspace Argon")
+    and the fallbacks from `typography.ui.fallback`, and the weight is explicit so
+    a fallback renders Light too. Chromium ignores GTK for size and spacing.
+    """
     ui = design["typography"]["ui"]
+    base, weight = split_weight(ui["family"])
+    stack = css_font_stack(ui)
+    if weight:
+        stack = stack.replace(f'"{ui["family"]}"', f'"{ui["family"]}", "{base}"', 1)
     return (
         "/* Shared UI font from appearance.typography.ui */\n"
         "window, window.background, .background, headerbar, label, button, entry, menuitem {\n"
-        f"    font-family: {css_font_stack(ui)};\n"
-        f"{css_letter_spacing(ui)}"
+        f"    font-family: {stack};\n"
+        + (f"    font-weight: {weight};\n" if weight else "")
+        + f"{css_letter_spacing(ui)}"
         "}\n"
     )
 

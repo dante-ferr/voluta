@@ -87,6 +87,20 @@ class ProfileTests(unittest.TestCase):
         self.assertIsNone(deploy.brave_report({'browser': False}, self.profile))
 
 
+class GtkFontTests(unittest.TestCase):
+    def test_style_named_family_keeps_base_family_fallbacks_and_weight(self):
+        sys.path.insert(0, str(ROOT / 'voluta'))
+        import design
+        light = design.resolve_design({'typography': {'ui': {
+            'family': 'Monaspace Argon Light', 'fallback': ['JetBrains Mono', 'sans-serif']}}})
+        block = design.gtk_font_block(light)
+        self.assertIn('font-family: "Monaspace Argon Light", "Monaspace Argon", "JetBrains Mono", sans-serif;', block)
+        self.assertIn('font-weight: 300;', block)
+        self.assertIn('label,', block)
+        self.assertEqual(design.split_weight('Oxanium'), ('Oxanium', None))
+        self.assertNotIn('font-weight', design.gtk_font_block(design.resolve_design({})))
+
+
 class ThemeTests(unittest.TestCase):
     def test_every_chromium_node_gets_the_palette_border(self):
         # Flat-layout Brave reads its toolbar bottom edge from an unnamed node.

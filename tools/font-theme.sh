@@ -5,12 +5,14 @@ root=$(dirname -- "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")")
 voluta="$root/bin/voluta"
 case ${1:-} in
   futuristic)
-    for key in family size_pt letter_spacing_px qt_letter_spacing_px web_letter_spacing_px web_word_spacing_px; do
+    for key in family fallback size_pt letter_spacing_px qt_letter_spacing_px web_letter_spacing_px web_word_spacing_px; do
       "$voluta" theme reset "typography.ui.$key" >/dev/null
     done
     gtk_font='Google Sans Flex Medium 11 @opsz=11,wght=500' ;;
   light)
     "$voluta" theme set typography.ui.family '"Monaspace Argon Light"' >/dev/null
+    # Chromium (Brave's interface) cannot load Monaspace on every host; JetBrains Mono Light is the nearest it can.
+    "$voluta" theme set typography.ui.fallback '["JetBrains Mono", "sans-serif"]' >/dev/null
     "$voluta" theme set typography.ui.size_pt 10 >/dev/null
     "$voluta" theme set typography.ui.letter_spacing_px 0.6 >/dev/null
     "$voluta" theme set typography.ui.qt_letter_spacing_px 0.3 >/dev/null
