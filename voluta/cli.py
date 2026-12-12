@@ -415,6 +415,8 @@ def main(argv=None):
         install = commands.add_parser(name, help="deploy/update managed Arch configuration")
         install.add_argument("--skip-deps", action="store_true")
         install.add_argument("--dry-run", action="store_true")
+        install.add_argument("--yes", "--non-interactive", dest="yes", action="store_true",
+                             help="skip the first-install feature picker and keep defaults")
         install.add_argument("--no-session-refresh", action="store_true",
                              help="deploy files without reloading Hyprland, Waybar, and SwayNC")
     commands.add_parser("uninstall", help="restore files replaced by the installer")

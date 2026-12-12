@@ -44,6 +44,8 @@ appearance toggles for you. Details:
 ## Optional features and updates
 
 A feature flag is the only switch. `make update` does not turn features on.
+On a first interactive `voluta install` (no prior install, a terminal on stdin/stdout), Voluta asks y/N for every feature in `FEATURES` that you have not already set, and saves the answers as explicit overrides. Registering a feature in `voluta/cli.py` is all it takes to add it to the picker. `--yes` (or `--non-interactive`) and non-terminal runs skip the picker and keep the defaults.
+
 It deploys this checkout, then installs packages for features that are already
 enabled. Turn a feature on once. Later updates keep it installed.
 

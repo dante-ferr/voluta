@@ -11,7 +11,8 @@ import sys
 import time
 
 import brave_profile
-from cli import ROOT, atomic_write, host_layer_path, layer_path, migrate_directory, resolve, read
+import onboarding
+from cli import ROOT, settings_initialized, atomic_write, host_layer_path, layer_path, migrate_directory, resolve, read
 
 CONFIGS = ('hypr', 'waybar', 'kitty', 'rofi', 'wallust', 'fastfetch', 'swaync', 'music', 'session-menu', 'session-lock', 'walltag', 'wlogout', 'xdg-desktop-portal', 'gsimplecal')
 # Theme sources and runtime support must remain siblings in the installed tree.
@@ -345,6 +346,28 @@ def brave_report(features, config):
     return report
 
 
+def login_screen_status(features, root=Path('/')):
+    """Advisory state of the SDDM greeter: off, not installed, or active."""
+    enabled = bool(features.get('sddm'))
+    theme = root / 'usr/share/sddm/themes/voluta/Main.qml'
+    dropin = root / 'etc/sddm.conf.d/zz-voluta.conf'
+    if not theme.exists() or not dropin.exists():
+        state = 'not_installed'
+    elif enabled and _installed_stamp_differs():
+        state = 'outdated'
+    else:
+        state = 'installed'
+    return {'enabled': enabled, 'state': state}
+
+
+def _installed_stamp_differs():
+    try:
+        manifest = load_manifest(locations()[2])
+    except Exception:
+        return False
+    return bool(manifest.get('sddm_stamp')) and manifest.get('sddm_stamp') != sddm_stamp()
+
+
 def doctor_report(settings, host, config=None):
     config = config or locations()[0]
     missing = missing_packages(settings) if shutil.which('pacman') else []
@@ -375,9 +398,13 @@ def doctor_report(settings, host, config=None):
     brave = brave_report(features, config)
     if brave and brave['policy'] == 'differs':
         notes.append('Brave managed policy differs from brave/policies/voluta.json; rerun make brave-policy.')
+    login_screen = login_screen_status(features)
+    if login_screen['state'] != 'installed':
+        notes.append(LOGIN_SCREEN_NOTES[(login_screen['enabled'], login_screen['state'])])
     return {
         'host': host,
         'settings_valid': True,
+        'login_screen': login_screen,
         'brave': brave,
         'missing_packages': missing,
         'wallust_v4': wallust is not None,
@@ -387,6 +414,13 @@ def doctor_report(settings, host, config=None):
         'theme_only_consumers': consumers,
         'notes': notes,
     }
+
+
+LOGIN_SCREEN_NOTES = {
+    (False, 'not_installed'): 'The Voluta login screen is not installed (SDDM still uses its old theme); run `voluta feature enable sddm`.',
+    (True, 'not_installed'): 'The sddm feature is enabled but the greeter theme is not installed; run `voluta system-setup sddm`.',
+    (True, 'outdated'): 'The installed login screen is out of date; run `voluta system-setup sddm`.',
+}
 
 
 def _doctor_mark(ok):
@@ -429,6 +463,13 @@ def format_doctor_report(report):
             lines.append(f"    CSS injector    {state}")
         if item.get('note') and item['status'] != 'ready':
             lines.append(f"    note            {item['note']}")
+    login = report.get('login_screen')
+    if login:
+        label = {'installed': 'installed', 'outdated': 'out of date',
+                 'not_installed': 'not installed'}[login['state']]
+        lines.extend(['', 'Login screen (SDDM)',
+                      f"  feature           {'enabled' if login['enabled'] else 'disabled'}",
+                      f"  greeter theme     {label}"])
     brave = report.get('brave')
     if brave:
         lines.extend(['', 'Brave (read-only profile check)'])
@@ -1091,8 +1132,15 @@ def dispatch(args, directory, host):
                     command.append('--dry-run')
                 if args.no_session_refresh:
                     command.append('--no-session-refresh')
+                if args.yes:
+                    command.append('--yes')
                 subprocess.run(command, check=True)
             else:
+                if (args.command == 'install' and not args.dry_run
+                        and not (locations()[2] / 'install.json').exists()
+                        and settings_initialized(directory, host)
+                        and onboarding.interactive(args.yes)):
+                    onboarding.choose(directory, host)
                 install(directory, host, args.skip_deps, args.dry_run, args.no_session_refresh)
         elif args.command == 'uninstall':
             uninstall()
