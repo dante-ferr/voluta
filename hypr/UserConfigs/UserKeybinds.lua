@@ -68,7 +68,9 @@ else
     bind("SUPER + G", hl.dsp.exec_cmd(UserScripts .. "/pixel-widget.sh"))
 end
 if settings.enabled("obs") then
+    -- Numpad + and the main-row + (Shift+equal on US/ABNT2) both toggle recording.
     bind("SUPER + KP_Add", hl.dsp.exec_cmd("obs-cmd recording toggle"))
+    bind("SUPER + SHIFT + equal", hl.dsp.exec_cmd("obs-cmd recording toggle"))
 end
 
 -- Config shortcuts
