@@ -25,7 +25,7 @@ class ThemeTests(unittest.TestCase):
         self.config = self.root / "config"
         self.settings = self.config / "voluta"
         self.cache = self.root / "cache"
-        self.shell = self.write("hypr/wallust/colors-shell.sh", "wc_bg='0A1515'\nwc_fg='80BAED'\nwc_15='80BAED'\nwc_0='204060'\nwc_1='54222B'\n")
+        self.shell = self.write("hypr/wallust/colors-shell.sh", "wc_bg='0A1515'\nwc_fg='80BAED'\nwc_15='80BAED'\nwc_0='0C1C1C'\nwc_1='54222B'\n")
 
     def write(self, relative, text):
         path = self.config / relative
@@ -154,6 +154,36 @@ class ThemeTests(unittest.TestCase):
         self.assertIn("/* @@voluta-design:start */", text)
         self.assertFalse(self.publish())
 
+    def test_policy_change_recolors_published_surfaces_but_not_palette_slots(self):
+        css = self.write("waybar/wallust/colors-waybar.css", "@define-color background #0A1515;\n@define-color color0 #0A1515;\n")
+        quickshell = self.write("quickshell/qml_color.json", '{"windowBackground": "#0A1515"}\n')
+        self.publish()
+        self.write("voluta/settings.json", json.dumps({"version": 1, "appearance": {"background": {"darken": 0}}}))
+        self.assertTrue(self.publish())
+        self.assertIn("background #0c1c1c;", css.read_text())
+        self.assertIn("color0 #0A1515;", css.read_text())
+        self.assertIn('"#0c1c1c"', quickshell.read_text())
+
+    def test_brave_and_vesktop_share_the_vivid_selection(self):
+        accents = {4: "0F2739", 5: "2D9071"}
+        self.write("hypr/wallust/colors-shell.sh", "wc_bg='0B1418'\nwc_fg='B2AFBE'\n" + "".join(
+            f"wc_{i}='{accents.get(i, '293637')}'\n" for i in range(16)))
+        gtk = self.write("hypr/wallust/colors-gtk.css", (ROOT / "wallust/templates/colors-gtk.css").read_text())
+        vesktop = self.write("vesktop/themes/voluta.theme.css", "--voluta-selection: var(--voluta-accent);\n--voluta-selection-fg: var(--voluta-canvas);\n")
+        self.publish()
+        palette = theme.read_palette(self.shell)
+        highlight, text = ("#%02x%02x%02x" % value for value in theme.selection_colors(palette, palette["bg"]))
+        self.assertIn(f"@define-color imperium_selection {highlight};", gtk.read_text())
+        self.assertIn(f"@define-color imperium_selection_fg {text};", gtk.read_text())
+        self.assertIn(f"--voluta-selection: {highlight};", vesktop.read_text())
+        self.assertIn(f"--voluta-selection-fg: {text};", vesktop.read_text())
+        self.assertFalse(self.publish())
+
+    def test_dull_dark_accents_are_lifted_until_readable(self):
+        highlight, text = theme.selection_colors({"1": (53, 22, 19), "fg": (200, 200, 200)}, (2, 3, 4))
+        self.assertGreaterEqual(theme._contrast(highlight, text), 4.5)
+        self.assertGreater(highlight[0], highlight[1])
+
     def test_limusic_song_layer_does_not_show_the_page_under_it(self):
         text = (ROOT / "wallust/templates/colors-limusic.css").read_text()
         self.assertIn("--background: {{background}}a6;", text)
@@ -179,7 +209,7 @@ class ThemeTests(unittest.TestCase):
         self.write("voluta/hosts/test-host.json", json.dumps({"version": 1, "appearance": {"background": {"source": "color0", "darken": 0.25}}}))
         original = shared.read_bytes()
         self.publish()
-        self.assertEqual(theme.read_palette(self.shell)["bg"], (24, 48, 72))
+        self.assertEqual(theme.read_palette(self.shell)["bg"], (9, 21, 21))
         self.assertEqual(shared.read_bytes(), original)
 
     def test_invalid_policy_is_rejected_before_publication(self):
@@ -202,7 +232,7 @@ class ThemeTests(unittest.TestCase):
             cli.main(["--config-dir", str(self.settings), "theme", "set", "background.darken", "2"])
         self.assertEqual(path.read_bytes(), previous)
         cli.main(["--config-dir", str(self.settings), "theme", "reset", "background.darken"])
-        self.assertEqual(cli.resolve(self.settings, "test-host")[0]["appearance"]["background"]["darken"], 0.35)
+        self.assertEqual(cli.resolve(self.settings, "test-host")[0]["appearance"]["background"]["darken"], 0.5)
 
     def test_design_tokens_rewrite_marked_styles_and_conf(self):
         waybar_source = (

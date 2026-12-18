@@ -1,6 +1,7 @@
 """Resolve shared appearance and publish it to generated app palettes."""
 
 import argparse
+import colorsys
 import json
 import os
 from pathlib import Path
@@ -45,6 +46,31 @@ def preferred_background(palette, directory=None, host=None):
     return tuple(round(channel * (1 - darken)) for channel in source)
 
 
+def _contrast(first, second):
+    def luminance(color):
+        linear = [c / 3294.6 if c <= 10 else ((c / 255 + 0.055) / 1.055) ** 2.4 for c in color]
+        return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+    low, high = sorted((luminance(first), luminance(second)))
+    return (high + 0.05) / (low + 0.05)
+
+
+def selection_colors(palette, background):
+    """The one definition of selected text: (highlight, text) for every app.
+
+    The highlight is the most vivid of the palette's accent colors. Its hue and
+    saturation stay; lightness moves only if the background, which doubles as
+    the selected text color, would not be readable on it.
+    """
+    accents = [palette[str(i)] for i in (*range(1, 7), *range(9, 15)) if str(i) in palette]
+    vivid = max(accents or [palette["fg"]], key=lambda color: max(color) - min(color))
+    hue, lightness, saturation = colorsys.rgb_to_hls(*(c / 255 for c in vivid))
+    step = 0.01 if _contrast(background, (255, 255, 255)) >= _contrast(background, (0, 0, 0)) else -0.01
+    while _contrast(vivid, background) < 4.5 and 0 < lightness < 1:
+        lightness = min(1, max(0, lightness + step))
+        vivid = tuple(round(c * 255) for c in colorsys.hls_to_rgb(hue, lightness, saturation))
+    return vivid, background
+
+
 def write_changed(path, text):
     if path.exists() and path.read_text() == text:
         return False
@@ -67,6 +93,43 @@ def _ensure_gtk_design_block(text, design, body=None):
     if start in text and end in text:
         return replace_marked_block(text, "voluta-design", body)
     return text.rstrip() + f"\n\n{start}\n{body}{end}\n"
+
+
+# Generated files whose dark surfaces follow appearance.background. A new
+# consumer only needs a {{background}} in its template and a line here.
+SURFACE_FILES = (
+    "gtk-3.0/gtk.css",
+    "gtk-4.0/gtk.css",
+    "hypr/wallust/colors-gtk.css",
+    "hypr/wallust/wallust-hyprland.conf",
+    "karere/custom.css",
+    "kitty/kitty-themes/01-Wallust.conf",
+    "limusic/matugen.css",
+    "quickshell/qml_color.json",
+    "rofi/wallust/colors-rofi.rasi",
+    "swaync/wallust/colors-swaync.css",
+    "vesktop/themes/voluta.theme.css",
+    "walltag/wallust/colors-walltag.css",
+    "waybar/wallust/colors-waybar.css",
+    "wlogout/wallust/colors-wlogout.css",
+)
+# Definitions that must keep the extracted value: raw palette slots and sources.
+RAW_DEFINITION = re.compile(r"\s*(?:@define-color\s+|\$)?(?:color\d+|\w*source_bg)\b")
+
+
+def recolor(text, stale, color):
+    """Replace stale RGB values, written as hex or as an r,g,b triplet."""
+    if not stale:
+        return text
+    hexes = "|".join("".join(f"{c:02x}" for c in value) for value in stale)
+    triplets = "|".join(",".join(map(str, value)) for value in stale)
+    pattern = re.compile(rf"(?:(?<=#)|(?<=rgb\()|(?<=rgba\())(?:{hexes})|(?<![\d.])(?:{triplets})(?![\d.])", re.I)
+
+    def replacement(match):
+        return ",".join(map(str, color)) if "," in match[0] else "".join(f"{c:02x}" for c in color)
+
+    return "".join(line if RAW_DEFINITION.match(line) else pattern.sub(replacement, line)
+                   for line in text.splitlines(keepends=True))
 
 
 def publish_design(config, cache, design, background=None, background_rgb=None, source_background=None):
@@ -133,65 +196,35 @@ def publish(config=None, cache=None, directory=None, host=None):
     source, darken = background_policy(palette, settings_dir, host)
     background = tuple(round(channel * (1 - darken)) for channel in source)
     color = "#" + "".join(f"{channel:02x}" for channel in background)
-    source_color = "#" + "".join(f"{channel:02x}" for channel in source)
-    rgb = ",".join(map(str, background))
     changed = False
 
-    def edit(relative, transform):
+    def edit(path, transform):
         nonlocal changed
-        path = config / relative
         if path.is_file():
             changed = write_changed(path, transform(path.read_text())) or changed
+
+    # Templates paint surfaces with {{background}}. Swap both that extracted value
+    # and any previously published one, so a policy change needs no new palette.
+    stale = {palette.get("source_bg", palette["bg"]), palette["bg"]} - {background}
+    for path in (*(config / name for name in SURFACE_FILES), cache / "wallust/colors.json"):
+        edit(path, lambda text: recolor(text, stale, background))
 
     def shell_colors(text):
         if "source_bg" not in palette:
             text = re.sub(r"^wc_bg=", f"wc_source_bg='{''.join(f'{c:02x}' for c in palette['bg'])}'\nwc_bg=", text, flags=re.M)
         return re.sub(r"^wc_bg='[0-9a-fA-F]{6}'", f"wc_bg='{color[1:]}'", text, flags=re.M)
 
-    edit("hypr/wallust/colors-shell.sh", shell_colors)
-    for relative in (
-        "waybar/wallust/colors-waybar.css",
-        "swaync/wallust/colors-swaync.css",
-        "wlogout/wallust/colors-wlogout.css",
-        "hypr/wallust/colors-gtk.css",
-        "walltag/wallust/colors-walltag.css",
-    ):
-        def css(text):
-            text = re.sub(r"(@define-color\s+(?:background|imperium_bg)\s+)#[0-9a-fA-F]{6}(\s*;)", lambda m: m[1] + color + m[2], text)
-            return re.sub(r"(@define-color\s+(?:background-alt|veil)\s+rgba\()[^,]+,[^,]+,[^,]+,", lambda m: m[1] + rgb + ",", text)
-        edit(relative, css)
-    kitty_keys = "background|cursor_text_color|active_tab_background|inactive_tab_background|tab_bar_background|tab_bar_margin_color"
-    edit("kitty/kitty-themes/01-Wallust.conf", lambda text: re.sub(rf"^({kitty_keys})(\s+)#[0-9a-fA-F]{{6}}", lambda m: m[1] + m[2] + color, text, flags=re.M))
-    edit("hypr/wallust/wallust-hyprland.conf", lambda text: re.sub(r"^(\$background\s*=\s*rgb\()[0-9a-fA-F]{6}(\))", lambda m: m[1] + color[1:] + m[2], text, flags=re.M))
-    rofi_keys = "normal-background|alternate-normal-background|alternate-urgent-background|background-color"
-    def rofi(text):
-        text = re.sub(rf"^({rofi_keys})(\s*:\s*)#[0-9a-fA-F]{{6}}", lambda m: m[1] + m[2] + color, text, flags=re.M)
-        return re.sub(r"^(background\s*:\s*rgba\()[^,]+,[^,]+,[^,]+,", lambda m: m[1] + rgb + ",", text, flags=re.M)
-    edit("rofi/wallust/colors-rofi.rasi", rofi)
-    def quickshell(text):
-        data = json.loads(text)
-        data["windowBackground"] = color
-        return json.dumps(data, indent=4) + "\n"
-    edit("quickshell/qml_color.json", quickshell)
-    # Wallust writes the extracted background. Replace that hex only, so the accent stays put
-    # and a later refresh cannot darken the resolved base a second time. Karere also paints
-    # from --WDS-*-RGB triplets, so those must move with the hex.
-    source_rgb = ",".join(map(str, source))
-    def replace_background(text):
-        text = re.sub(re.escape(source_color), color, text, flags=re.IGNORECASE)
-        return text.replace(source_rgb, rgb)
-    edit("limusic/matugen.css", lambda text: re.sub(re.escape(source_color), color, text, flags=re.IGNORECASE))
-    edit("vesktop/themes/voluta.theme.css", lambda text: re.sub(re.escape(source_color), color, text, flags=re.IGNORECASE))
-    edit("karere/custom.css", replace_background)
-    edit("gtk-4.0/gtk.css", lambda text: re.sub(re.escape(source_color), color, text, flags=re.IGNORECASE))
-    edit("gtk-3.0/gtk.css", lambda text: re.sub(re.escape(source_color), color, text, flags=re.IGNORECASE))
-    # VS Code's Wallust Theme extension lets colors.json special.background override color0.
-    vscode = cache / "wallust/colors.json"
-    if vscode.is_file():
-        data = json.loads(vscode.read_text())
-        if isinstance(data.get("special"), dict):
-            data["special"]["background"] = color
-            changed = write_changed(vscode, json.dumps(data, indent=2) + "\n") or changed
+    edit(config / "hypr/wallust/colors-shell.sh", shell_colors)
+
+    highlight, highlight_text = ("#" + "".join(f"{c:02x}" for c in value)
+                                 for value in selection_colors(palette, background))
+
+    def selection(text, name, separator):
+        for suffix, value in (("", highlight), (r"[-_]fg", highlight_text)):
+            text = re.sub(rf"({name}{suffix}{separator})[^;\n]+;", lambda m: m[1] + value + ";", text)
+        return text
+    edit(config / "hypr/wallust/colors-gtk.css", lambda text: selection(text, "@define-color imperium_selection", " "))
+    edit(config / "vesktop/themes/voluta.theme.css", lambda text: selection(text, "--voluta-selection", r":\s*"))
 
     source_hex = "#" + "".join(f"{c:02x}" for c in palette.get("source_bg", palette["bg"]))
     changed = publish_design(

@@ -9,6 +9,9 @@
 @define-color imperium_hover mix(@imperium_bg, @imperium_accent, 0.18);
 @define-color imperium_muted mix(@imperium_bg, @imperium_fg, 0.70);
 @define-color imperium_border mix(@imperium_bg, @imperium_fg, 0.25);
+/* Selected text. voluta/theme.py selection_colors() overwrites both values. */
+@define-color imperium_selection @imperium_accent;
+@define-color imperium_selection_fg @imperium_bg;
 
 .chromium { color: @imperium_fg; }
 /* Brave's flat (square-cornered) layout draws the toolbar's bottom edge from the
@@ -73,9 +76,10 @@ entry.chromium:focus, entry.chromium:focus-within {
 }
 treeview.view.chromium:selected, treeview.view.chromium.cell:selected:focus,
 textview.chromium text.chromium selection.chromium,
-entry.chromium selection.chromium {
-    background-color: @imperium_hover;
-    color: @imperium_fg;
+entry.chromium selection.chromium,
+label.chromium selection.chromium {
+    background-color: @imperium_selection;
+    color: @imperium_selection_fg;
 }
 label.chromium.link:link, spinner.chromium {
     color: @imperium_accent;

@@ -9,8 +9,8 @@ those overlays.
 
 ```toml
 [appearance.background]
-source = "background"
-darken = 0.35
+source = "color0"
+darken = 0.5
 
 [appearance.typography.ui]
 family = "Oxanium"
@@ -66,8 +66,14 @@ Walltag 0.1.4 or newer; older releases save only one image.
 ## Background
 
 `source` selects Wallust's `background` or `color0` through `color15`. `darken`
-is a number from 0 to 1. The default preserves Dolphin's previous base RGB.
-One Python resolver performs the RGB rounding for every consumer.
+is a number from 0 to 1. The default is half-brightness `color0`: a muted tint of
+the wallpaper, shared by the Waybar plates and every other dark surface. One
+Python resolver performs the RGB rounding for every consumer.
+
+A template paints a dark surface with `{{background}}`; `voluta/theme.py` swaps
+in the resolved color in every file listed in `SURFACE_FILES`. A new consumer
+needs its template and one line there, with no format-specific rewrite. Palette
+slot definitions (`color0` to `color15`) and `*source_bg` lines keep their values.
 
 ## Design tokens
 

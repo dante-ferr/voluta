@@ -95,13 +95,10 @@ def base_css(name, version, dark):
 
 def dolphin_background(css):
     """Consume the shared Voluta background policy, including host overrides."""
-    source = re.search(r"@define-color imperium_source_bg #([0-9a-fA-F]{6});", css)
-    if source is None:
-        return css
-    value = source[1]
     shell = CONFIG / "hypr/wallust/colors-shell.sh"
-    palette = read_palette(shell) if shell.exists() else {"bg": tuple(int(value[i:i + 2], 16) for i in (0, 2, 4))}
-    color = "#" + "".join(f"{c:02x}" for c in preferred_background(palette, CONFIG / "voluta"))
+    if not shell.exists():
+        return css
+    color = "#" + "".join(f"{c:02x}" for c in preferred_background(read_palette(shell), CONFIG / "voluta"))
     return re.sub(r"(@define-color imperium_bg )#[0-9a-fA-F]{6};", rf"\g<1>{color};", css)
 
 

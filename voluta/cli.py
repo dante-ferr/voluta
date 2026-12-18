@@ -63,7 +63,7 @@ def validate_appearance(appearance):
         raise ValueError("appearance.background accepts source and darken")
     if "source" in background and background["source"] not in ("background", *(f"color{i}" for i in range(16))):
         raise ValueError("background source must be background or color0..color15")
-    amount = background.get("darken", 0.35)
+    amount = background.get("darken", 0.5)
     if type(amount) not in (int, float) or not math.isfinite(amount) or not 0 <= amount <= 1:
         raise ValueError("background darken must be a number between 0 and 1")
     validate_design(appearance)

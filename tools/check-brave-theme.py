@@ -32,6 +32,7 @@ with tempfile.TemporaryDirectory(prefix="check-brave-theme-") as temporary:
     assert "{{" not in rendered
     colors = json.loads(prismwing_palette.read_text())["colors"]
     assert len(colors) == 16 and all(color.startswith("#") and len(color) == 7 for color in colors)
+    (palette.parent / "colors-shell.sh").write_text("wc_bg='0A1515'\nwc_0='0C1C1C'\n")
     assert "@define-color imperium_bg #060e0e;" in theme.dolphin_background(
         "@define-color imperium_source_bg #0A1515;\n@define-color imperium_bg #070e0e;"
     ), "browser and Dolphin RGB rounding differ"

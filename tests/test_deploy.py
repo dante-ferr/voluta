@@ -191,7 +191,7 @@ class DeploymentTests(unittest.TestCase):
         self.run_cli('install', '--skip-deps')
         palette = self.home / '.config/hypr/wallust/colors-shell.sh'
         palette.parent.mkdir(parents=True, exist_ok=True)
-        palette.write_text("wc_bg='102030'\nwc_fg='E0D0C0'\nwc_15='E0D0C0'\nwc_1='AA5577'\n")
+        palette.write_text("wc_bg='102030'\nwc_fg='E0D0C0'\nwc_15='E0D0C0'\nwc_0='142A3E'\nwc_1='AA5577'\n")
         sys.path.insert(0, str(ROOT / 'voluta'))
         import deploy
         import theme
@@ -258,7 +258,7 @@ class DeploymentTests(unittest.TestCase):
         self.run_cli('install', '--skip-deps')
         palette = self.home / '.config/hypr/wallust/colors-shell.sh'
         palette.parent.mkdir(parents=True, exist_ok=True)
-        palette.write_text("wc_bg='102030'\nwc_fg='E0D0C0'\nwc_15='E0D0C0'\nwc_1='AA5577'\n")
+        palette.write_text("wc_bg='102030'\nwc_fg='E0D0C0'\nwc_15='E0D0C0'\nwc_0='142A3E'\nwc_1='AA5577'\n")
         self.run_cli('feature', 'enable', 'browser')
         gallery = self.home / '.local/share/voluta/gallery'
         self.assertTrue((gallery / 'manifest.json').exists())

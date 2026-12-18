@@ -36,8 +36,8 @@
   },
   "appearance": {
     "background": {
-      "source": "background",
-      "darken": 0.35
+      "source": "color0",
+      "darken": 0.5
     },
     "typography": {
       "ui": {

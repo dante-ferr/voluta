@@ -382,7 +382,7 @@ def main():
     palette = ROOT / "wallust/colors-waybar.css"
     colors = dict(re.findall(r"@define-color\s+(\w+)\s+(#[0-9a-fA-F]{6})\s*;",
                              palette.read_text() if palette.exists() else ""))
-    if not {"foreground", "color0"}.issubset(colors):
+    if not {"foreground", "background", "color0"}.issubset(colors):
         print("Waybar decorations: no Wallust palette yet; keeping existing assets")
         return
     output = ROOT.parent / "wallust/assets/generated/waybar"
@@ -414,10 +414,9 @@ def main():
         return "#" + "".join(f"{round(int(paint[i:i+2], 16) * .8 + int(dark[i:i+2], 16) * .2):02x}"
                               for i in (1, 3, 5))
     bright = muted(colors[bright_name])
-    # Wallpaper-facing artwork and plates share half-brightness color0. The top
-    # glow below lifts the backdrop so this dark artwork always contrasts.
-    dark = "#" + "".join(f"{round(int(colors['color0'][i:i+2], 16) * .5):02x}"
-                          for i in (1, 3, 5))
+    # Wallpaper-facing artwork and plates use the shared dark surface, already
+    # resolved by voluta/theme.py. The top glow lifts the backdrop behind them.
+    dark = colors["background"]
     outline_cfg = chrome["outline"]
     outline = mix_hex(
         colors.get("color1", bright), colors["background"], outline_cfg["color1_mix"])

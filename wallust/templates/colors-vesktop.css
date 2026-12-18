@@ -38,6 +38,9 @@
     --voluta-hover: color-mix(in oklab, {{ink}} 8%, transparent);
     --voluta-active: color-mix(in oklab, {{ink}} 14%, transparent);
     --voluta-selected: color-mix(in oklab, {{accent}} 22%, transparent);
+    /* Selected text. voluta/theme.py selection_colors() overwrites both values. */
+    --voluta-selection: var(--voluta-accent);
+    --voluta-selection-fg: var(--voluta-canvas);
     --voluta-line: color-mix(in oklab, {{ink}} 14%, {{background}});
     --voluta-line-soft: color-mix(in oklab, {{ink}} 9%, transparent);
 
@@ -214,7 +217,8 @@ body,
 }
 
 ::selection {
-    background-color: color-mix(in oklab, var(--voluta-accent) 40%, transparent);
+    background-color: var(--voluta-selection);
+    color: var(--voluta-selection-fg);
 }
 
 /* Thin, palette-colored scrollbars. */

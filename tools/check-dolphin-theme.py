@@ -180,7 +180,7 @@ def contrast(a: tuple[int, ...], b: tuple[int, ...]) -> float:
 
 def dolphin_background(value: str) -> str:
     color = tuple(int(value.lstrip("#")[i : i + 2], 16) for i in (0, 2, 4))
-    darkened = tuple(round(channel * 0.65) for channel in color)
+    darkened = tuple(round(channel * 0.5) for channel in color)
     return "#" + "".join(f"{channel:02x}" for channel in darkened)
 
 
@@ -258,7 +258,7 @@ def verify_cache_refresh(base: Path, source: Path) -> None:
     malformed_thumb.write_bytes(b"not a PNG")
 
     palette_path = home / ".config/hypr/wallust/colors-shell.sh"
-    initial = {"bg": "#121218", "fg": "#f2f0ed", "1": "#3daee9"}
+    initial = {"bg": "#121218", "fg": "#f2f0ed", "0": "#242430", "1": "#3daee9"}
     initial.update({str(i): f"#{i * 16:02x}{(15 - i) * 12:02x}{(i * 9) % 256:02x}" for i in range(15)})
     initial.update({str(i): f"#{(i * 12) % 256:02x}{(i * 17) % 256:02x}{(i * 23) % 256:02x}" for i in range(8, 16)})
     write_palette(palette_path, initial)
@@ -302,7 +302,7 @@ def verify_missing_papirus(base: Path) -> None:
     cache = base / "cache"
     home.mkdir(parents=True)
     palette_path = home / ".config/hypr/wallust/colors-shell.sh"
-    colors = {"bg": "#121218", "fg": "#f2f0ed", "1": "#3daee9"}
+    colors = {"bg": "#121218", "fg": "#f2f0ed", "0": "#242430", "1": "#3daee9"}
     colors.update({str(i): "#5c8fbd" for i in range(16)})
     write_palette(palette_path, colors)
     stale = home / ".local/share/icons/imperium"
@@ -411,12 +411,12 @@ def main() -> None:
         custom_cache = custom / "cache"
         custom_home.mkdir(parents=True)
         custom_palette_path = custom_home / ".config/hypr/wallust/colors-shell.sh"
-        custom_palette = {"bg": "#121218", "fg": "#f2f0ed", "1": "#3daee9"}
+        custom_palette = {"bg": "#121218", "fg": "#f2f0ed", "0": "#242430", "1": "#3daee9"}
         custom_palette.update({str(i): "#5c8fbd" for i in range(15)})
         custom_palette.update({str(i): "#a9d6ff" for i in range(8, 16)})
         write_palette(custom_palette_path, custom_palette)
         run_generator(custom_home, custom_cache, icon_source, custom_palette_path)
-        verify_colors(custom_home, dolphin_background(custom_palette["bg"]), "generated palette")
+        verify_colors(custom_home, dolphin_background(custom_palette["0"]), "generated palette")
         verify_qt_appearance(custom_home, base)
 
         fallback = base / "fallback-case"
@@ -424,7 +424,7 @@ def main() -> None:
         fallback_home.mkdir(parents=True)
         run_generator(fallback_home, fallback / "cache", icon_source, None)
         fallback_data = json.loads((ROOT / "wallust/colorschemes/imperium.json").read_text(encoding="utf-8"))
-        verify_colors(fallback_home, dolphin_background(fallback_data["background"]), "fallback palette")
+        verify_colors(fallback_home, dolphin_background(fallback_data["color0"]), "fallback palette")
 
     print("PASS: Dolphin theme cache refresh, ANSI contrast, live backgrounds, missing Papirus, and existing-install convergence")
 

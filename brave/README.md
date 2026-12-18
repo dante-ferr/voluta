@@ -23,10 +23,12 @@ GSettings/the settings portal; XWayland uses xsettingsd.
 
 The toolbar and vertical sidebar use the same shared background RGB as Dolphin.
 Voluta's `appearance.background` setting selects the palette token and darkening;
-the default retains Dolphin's 35% darkening. Both generators use one resolver.
+the default is half-brightness `color0`. Both generators use one resolver.
 See [Shared background](../docs/voluta/integrations/theme.md) for overrides.
 Inputs use subtly raised surfaces. Brave stays opaque. Text,
-borders, hover and selection colors follow the same Wallust palette. Brave
+borders, hover and selection colors follow the same Wallust palette. Selected
+text shares one definition with Vesktop, `selection_colors()` in
+`voluta/theme.py`. Brave
 retains some styling for active vertical tabs and its native group accents.
 Websites and the New Tab wallpaper keep their own appearance.
 With square corners (`brave://settings/appearance`, rounded corners off) Brave draws

@@ -15,6 +15,12 @@
 @define-color accent13 mix(@color13, #FFFFFF, 0.25);
 @define-color accent14 mix(@color14, #FFFFFF, 0.25);
 @define-color workspace-accent @accent12;
+/* Dark states, all lifted from the shared surface (@box-background). */
+@define-color surface-raised mix(@box-background, @foreground, 0.04);
+@define-color surface-hover mix(@box-background, @foreground, 0.08);
+@define-color surface-active mix(@box-background, @foreground, 0.12);
+@define-color surface-line mix(@box-background, @foreground, 0.14);
+@define-color surface-alert mix(@box-background, @color1, 0.55);
 /* @bar-outline comes from wallust/angel-paths.css (chrome.json color1_mix). */
 
 * {
@@ -172,9 +178,9 @@ box.modules-right {
     padding: 2px 8px;
     margin: 0 2px 0 0;
     color: @foreground;
-    background-color: #101017;
+    background-color: @surface-raised;
     border-radius: 0px;
-    border-right: 1px solid #22222E;
+    border-right: 1px solid @surface-line;
     font-weight: 700;
     letter-spacing: 0;
     box-shadow: none;
@@ -213,12 +219,12 @@ box.modules-right {
 }
 
 #workspaces button:hover {
-    background-color: #1E1E2C;
+    background-color: @surface-active;
     color: #FFFFFF;
 }
 
 #workspaces button.urgent {
-    background-color: #7A0016;
+    background-color: @surface-alert;
     color: #FFFFFF;
 }
 
@@ -237,7 +243,7 @@ box.modules-right {
     margin: 4px 0px;
     background-color: @box-background;
     /* Internal slab seam; chrome.json controls the outer outline sides. */
-    border-left: 1px solid #22222E;
+    border-left: 1px solid @surface-line;
 }
 
 #timedate #clock {
@@ -290,7 +296,7 @@ box.modules-right {
 #network,
 #bluetooth,
 #pulseaudio {
-    border-left: 1px solid #1C1C26;
+    border-left: 1px solid @surface-line;
 }
 
 /* Left outer edge of the first plate. */
@@ -305,7 +311,7 @@ box.modules-right {
 }
 
 #custom-swaync:hover {
-    background-color: #161622;
+    background-color: @surface-hover;
     color: #FFFFFF;
 }
 
@@ -322,7 +328,7 @@ box.modules-right {
 }
 
 #network:hover {
-    background-color: #161622;
+    background-color: @surface-hover;
     color: #FFFFFF;
 }
 
@@ -341,7 +347,7 @@ box.modules-right {
 }
 
 #bluetooth:hover {
-    background-color: #161622;
+    background-color: @surface-hover;
     color: #FFFFFF;
 }
 
@@ -366,7 +372,7 @@ box.modules-right {
 }
 
 #pulseaudio:hover {
-    background-color: #161622;
+    background-color: @surface-hover;
 }
 
 /* Temperature (Icon Only) */
@@ -380,7 +386,7 @@ box.modules-right {
 }
 
 #temperature.critical {
-    background-color: #7A0016;
+    background-color: @surface-alert;
     color: #FFFFFF;
 }
 
@@ -449,7 +455,7 @@ box.modules-right {
 }
 
 #battery.critical:not(.charging) {
-    background-color: #7A0016;
+    background-color: @surface-alert;
     color: #FFFFFF;
 }
 
@@ -461,6 +467,6 @@ box.modules-right {
 }
 
 #custom-power:hover {
-    background-color: #7A0016;
+    background-color: @surface-alert;
     color: #FFFFFF;
 }

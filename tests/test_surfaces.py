@@ -27,7 +27,7 @@ class SurfaceTests(unittest.TestCase):
         self.settings.parent.mkdir(parents=True)
         self.shell = self.config / 'hypr/wallust/colors-shell.sh'
         self.shell.parent.mkdir(parents=True)
-        self.shell.write_text("wc_bg='102030'\nwc_fg='E0D0C0'\nwc_15='E0D0C0'\nwc_1='AA5577'\n")
+        self.shell.write_text("wc_bg='102030'\nwc_fg='E0D0C0'\nwc_15='E0D0C0'\nwc_0='142A3E'\nwc_1='AA5577'\n")
         self.wallpaper = self.root / 'private-name.png'
         self.wallpaper.write_bytes(b'wallpaper-test-fixture')
         self.frames = self.config / 'wallust/assets/generated'
@@ -136,7 +136,7 @@ class SurfaceTests(unittest.TestCase):
                 self.assertEqual(mask.getpixel(center)[3], 255)
                 self.assertEqual(mask.getpixel((0, 0))[3], 0)
                 self.assertEqual(mask.getchannel('A'), surfaces.frame_aperture(frame))
-        self.shell.write_text("wc_bg='304050'\nwc_fg='FFEEDD'\nwc_15='FFEEDD'\nwc_1='55BB99'\n")
+        self.shell.write_text("wc_bg='304050'\nwc_fg='FFEEDD'\nwc_15='FFEEDD'\nwc_0='3E5468'\nwc_1='55BB99'\n")
         self.publish(False)
         self.assertNotEqual(first, (self.frames / source.name).read_bytes())
         with Image.open(self.frames / 'notification-glass.png') as glass:
