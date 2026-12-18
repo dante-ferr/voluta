@@ -164,13 +164,19 @@ Brave updates through pacman as usual; `/opt/brave-bin` is never modified. If a
 new Brave no longer contains the expected color constants, or any step fails, the
 launcher starts stock Brave and sends a notification, never a half-patched one.
 
+**Group color set.** Brave 1.101 draws group colors from a newer set of shades when
+its `TabGroupColorRefresh` feature is on; the patch rewrites the older set. The launcher
+therefore starts the copy with `--disable-features=TabGroupColorRefresh`, merged into any
+`--disable-features` you already pass. If a Brave release no longer contains that feature
+name, the launcher sends a notification on every start and the groups keep Brave's colors.
+
 **Short vertical tab rows.** The same copy lays out vertical tabs in 26 px rows
 with Brave's own 4 px gap (Brave's rows are 32 px), and removes the check that would hide the
 favicon and close button on a shorter tab. `voluta/brave_tabs.py` holds the sizes
 and finds each of the three places by the instructions around it. Unless every one
 occurs exactly once, the copy keeps Brave's spacing, still recolors the groups and
 sends a notification; expect that after some Brave updates. Pinned tab tiles keep
-their size. Checked on `brave-bin` 1.100.62 (x86-64) in an isolated profile: rows,
+their size. Found by shape (registers and the layout-constant number may change between releases). Checked on `brave-bin` 1.100.62 and 1.101.63 (x86-64) in an isolated profile: rows,
 favicons, the active close button, a tab group and pinned tiles. Drag and drop and
 animations were not checked.
 

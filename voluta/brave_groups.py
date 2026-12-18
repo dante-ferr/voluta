@@ -39,7 +39,7 @@ SLOTS = (
 EXPECTED_SITES = (2, 24)
 MIN_LIGHTNESS = 0.76  # the shade is also the chip's text color on a dark fill
 MIN_CHROMA = 0.04
-STAMP_VERSION = 3  # 3: vertical tab rows
+STAMP_VERSION = 6  # 3: vertical tab rows; 4: rows matched by shape, misses recorded; 5: struct-store color sites; 6: color feature check
 
 
 def _linear(channel):
@@ -143,11 +143,41 @@ def is_color_site(data, offset):
     displacement ending in 0xFF is enough) and in a name table sorted by value;
     rewriting those corrupts code or breaks a binary search. Two shapes are real:
     an entry of a palette table (4-byte aligned, followed by another full-alpha
-    ARGB value) and the immediate of a `mov r32, imm32` (opcode B8 to BF).
+    ARGB value), the immediate of a `mov r32, imm32` (opcode B8 to BF), and the
+    immediate of a `movl $imm32, disp8(reg)` struct store (C7, ModRM 40 to 47;
+    Brave 1.101 builds some group colors this way).
     """
     if offset >= 1 and 0xB8 <= data[offset - 1] <= 0xBF:
         return True
+    if offset >= 3 and data[offset - 3] == 0xC7 and 0x40 <= data[offset - 2] <= 0x47:
+        return True
     return offset % 4 == 0 and offset + 8 <= len(data) and data[offset + 7] == 0xFF
+
+
+# Brave 1.101 draws group colors from a newer set of shades unless this feature is off.
+# The patched shades belong to the older set, so the patched copy starts with it off.
+OLD_COLORS_FEATURE = 'TabGroupColorRefresh'
+
+
+def with_old_group_colors(arguments):
+    """Return `arguments` with OLD_COLORS_FEATURE added to the one --disable-features list.
+
+    Chromium honors only the last --disable-features switch, so existing ones are merged.
+    """
+    prefix = '--disable-features='
+    features, rest = [OLD_COLORS_FEATURE], []
+    for argument in arguments:
+        if argument.startswith(prefix):
+            features += [name for name in argument[len(prefix):].split(',') if name]
+        else:
+            rest.append(argument)
+    return [*rest, prefix + ','.join(dict.fromkeys(features))]
+
+
+def has_old_colors_feature(executable):
+    """True when Brave still names OLD_COLORS_FEATURE, so turning it off can still bring back the old shades."""
+    with open(executable, 'rb') as file, mmap.mmap(file.fileno(), 0, access=mmap.ACCESS_READ) as data:
+        return data.find(OLD_COLORS_FEATURE.encode() + b'\0') != -1
 
 
 def _argb(color):
@@ -334,12 +364,19 @@ def ensure(source_directory=None, where=None, warn=lambda message: None):
         current = json.loads(where['stamp'].read_text())
     except (OSError, ValueError):
         current = None
-    if current != wanted or not executable.is_file():
+    recorded = dict(current) if isinstance(current, dict) else None
+    missing = recorded.pop('missing', []) if recorded else []
+    feature = recorded.pop('feature', True) if recorded else True
+    if recorded != wanted or not executable.is_file():
         sync_links(source_directory, overlay)
         missing = []
         patch_executable(source_executable, executable, slots, missing)
-        if missing:
-            warn(f"keeping Brave's vertical tab spacing (not found: {', '.join(missing)})")
-        _write_json(where['stamp'], wanted)
+        feature = has_old_colors_feature(source_executable)
+        _write_json(where['stamp'], {**wanted, 'missing': missing, 'feature': feature})
+    # Remind on every start until a Voluta update finds the places again.
+    if missing:
+        warn(f"keeping Brave's vertical tab spacing (not found: {', '.join(missing)})")
+    if not feature:
+        warn(f"this Brave no longer has the {OLD_COLORS_FEATURE} switch, so tab groups may keep their stock colors")
     publish_slots(where, executable, wanted['slots'])
     return executable

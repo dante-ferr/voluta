@@ -178,7 +178,7 @@ def run(arguments):
     if executable is None:
         os.execv(STOCK, [STOCK, *arguments])
     environment = dict(os.environ, CHROME_VERSION_EXTRA='stable')
-    command = [str(executable), *flag_list(), *arguments]
+    command = [str(executable), *brave_groups.with_old_group_colors([*flag_list(), *arguments])]
     if os.environ.get('VOLUTA_BRAVE_LIVE') == '0':
         os.execve(command[0], command, environment)
     supervise(executable, command, environment)

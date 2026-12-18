@@ -11,15 +11,19 @@ ROW_HEIGHT = 26  # Brave: 32
 ROW_GAP = 4      # same as Brave; kept adjustable
 
 # (name, pattern, replacement). Group 1 of each pattern is the bytes replaced.
+# Patterns pin the instructions and leave register choices, REX prefixes and the
+# layout-constant number open: the compiler reassigns registers and Chromium renumbers
+# its constants between Brave releases, while the shape of the code stays.
+REX = rb'[\x40-\x4f]?'
 EDITS = (
-    # mov -0x30(%rbp),%rsi; mov %esi,%eax; add $32,%eax; mov $INT_MAX,%r15d; jo
-    ('height', rb'\x48\x8b\x75\xd0\x89\xf0\x83\xc0(\x20)\x41\xbf\xff\xff\xff\x7f\x70\x03\x41\x89\xc7',
+    # mov %reg,%eax; add $32,%eax; mov $INT_MAX,%reg; jo +3; mov %eax,%reg
+    ('height', rb'' + REX + rb'\x89[\xc0-\xff]\x83\xc0(\x20)\x41[\xb8-\xbf]\xff\xff\xff\x7f\x70\x03\x41\x89[\xc0-\xc7]',
      bytes([ROW_HEIGHT])),
-    # cmpl $0,0x10(%rdi); lea 4(%rsi,%r15),%eax; cmovne %esi,%eax; add $0x48,%rdi
-    ('gap', rb'\x83\x7f\x10\x00\x42\x8d\x44\x3e(\x04)\x0f\x45\xc6\x48\x83\xc7\x48',
+    # cmpl $0,0x10(%reg); lea 4(%a,%b),%eax; cmovne; add $0x48,%reg
+    ('gap', REX + rb'\x83[\x78-\x7f]\x10\x00' + REX + rb'\x8d\x44.(\x04)' + REX + rb'\x0f\x45.' + REX + rb'\x83[\xc0-\xc7]\x48',
      bytes([ROW_GAP])),
-    # GetLayoutConstant(kTabHeight); cmp %eax,%r15d; jl <skip icons>: drop the jl
-    ('icons', rb'\xbf\x2a\x00\x00\x00\xe8.{4}\x41\x39\xc7(\x0f\x8c.{4})\x48\x8b\x8b.{2}\x00\x00\x48\x85\xc9',
+    # GetLayoutConstant(kTabHeight); cmp; jl <skip icons>: drop the jl
+    ('icons', rb'\xbf[\x20-\x60]\x00\x00\x00\xe8.{4}' + REX + rb'\x39[\xc0-\xff](\x0f\x8c.{4})\x48\x8b[\x80-\xbf].{2}\x00\x00\x48\x85[\xc0-\xff]',
      b'\x90' * 6),
 )
 

@@ -21,7 +21,7 @@ def fake_brave(copies=3):
     body = b'\x7fELF-fake\x00\x00\x00'  # 12 bytes keeps the entries 4-byte aligned
     for _name, shade in brave_groups.SLOTS:
         body += (bytes.fromhex(shade)[::-1] + b'\xff' + b'\x00\x00\x00\xff') * copies
-    return body + b'tail'
+    return body + b'\x00' + brave_groups.OLD_COLORS_FEATURE.encode() + b'\x00tail'
 
 
 class Layout:
@@ -121,11 +121,60 @@ class FalsePositiveTests(unittest.TestCase):
             self.assertNotIn(mov, patched)
 
 
+class FeatureFlagTests(unittest.TestCase):
+    def test_the_old_color_set_is_forced_and_existing_flags_are_merged(self):
+        merged = brave_groups.with_old_group_colors(['--a', '--disable-features=X,Y', '--b', '--disable-features=Z'])
+        self.assertEqual(merged, ['--a', '--b', '--disable-features=TabGroupColorRefresh,X,Y,Z'])
+        self.assertEqual(brave_groups.with_old_group_colors([]), ['--disable-features=TabGroupColorRefresh'])
+
+
+class FeatureCheckTests(unittest.TestCase):
+    def test_a_browser_without_the_feature_is_reported_on_every_start(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            layout = Layout(tmp)
+            (layout.source / 'brave').write_bytes(fake_brave().replace(brave_groups.OLD_COLORS_FEATURE.encode(), b'SomethingElseEntirelyX'))
+            first, second = [], []
+            executable = brave_groups.ensure(layout.source, layout.where, first.append)
+            inode = executable.stat().st_ino
+            brave_groups.ensure(layout.source, layout.where, second.append)
+            ours = [m for m in first if brave_groups.OLD_COLORS_FEATURE in m]
+            self.assertEqual(len(ours), 1)
+            self.assertEqual(first, second)
+            self.assertEqual(executable.stat().st_ino, inode)
+
+    def test_a_browser_with_the_feature_is_quiet(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            layout = Layout(tmp)
+            warnings = []
+            brave_groups.ensure(layout.source, layout.where, warnings.append)
+            self.assertEqual([m for m in warnings if brave_groups.OLD_COLORS_FEATURE in m], [])
+
+
+class StructStoreTests(unittest.TestCase):
+    def test_a_color_stored_into_a_struct_field_is_recolored(self):
+        shade = bytes.fromhex(brave_groups.SLOTS[0][1])[::-1] + b'\xff'
+        store = b'\x41\xc7\x47\x24' + shade  # movl $shade, 0x24(%r15)
+        with tempfile.TemporaryDirectory() as tmp:
+            layout = Layout(tmp)
+            (layout.source / 'brave').write_bytes(fake_brave() + store)
+            patched = layout.ensure().read_bytes()
+            self.assertEqual(patched[-len(store):-4], store[:-4])
+            self.assertNotEqual(patched[-4:], shade[:4])
+
+
 # The three places in Brave's code, with arbitrary bytes where the pattern allows any.
 TAB_CODE = {
     'height': bytes.fromhex('488b75d089f083c02041bfffffff7f70034189c7'),
     'gap': bytes.fromhex('837f1000428d443e040f45c64883c748'),
     'icons': bytes.fromhex('bf2a000000e80a0b0c0d4139c70f8cba000000488b8b000600004885c9'),
+}
+
+
+# The same places as compiled in Brave 1.101.63: other registers, REX prefixes and layout constant.
+TAB_CODE_1_101 = {
+    'height': bytes.fromhex('4489d083c02041bcffffff7f70034189c4'),
+    'gap': bytes.fromhex('41837f1000438d442204410f45c249 83c748'.replace(' ', '')),
+    'icons': bytes.fromhex('bf2c000000e8a8d81af84139c70f8cba000000488b8b000600004885c9'),
 }
 
 
@@ -146,6 +195,28 @@ class TabRowTests(unittest.TestCase):
         expected['icons'] = expected['icons'].replace(bytes.fromhex('0f8cba000000'), b'\x90' * 6)
         self.assertEqual(patched, b''.join(expected.values()))
         self.assertEqual(warnings, [])
+
+    def test_rows_shrink_in_the_1_101_build(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            patched, warnings = self.build(tmp, b''.join(TAB_CODE_1_101.values()))
+        expected = dict(TAB_CODE_1_101)
+        expected['height'] = expected['height'].replace(b'\x83\xc0\x20', bytes([0x83, 0xC0, brave_tabs.ROW_HEIGHT]))
+        expected['gap'] = expected['gap'].replace(b'\x22\x04', bytes([0x22, brave_tabs.ROW_GAP]))
+        expected['icons'] = expected['icons'].replace(bytes.fromhex('0f8cba000000'), b'\x90' * 6)
+        self.assertEqual(patched, b''.join(expected.values()))
+        self.assertEqual(warnings, [])
+
+    def test_a_missed_place_is_reported_on_every_start_without_rebuilding(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            layout = Layout(tmp)
+            (layout.source / 'brave').write_bytes(fake_brave() + TAB_CODE['height'])
+            first, second = [], []
+            executable = brave_groups.ensure(layout.source, layout.where, first.append)
+            inode = executable.stat().st_ino
+            brave_groups.ensure(layout.source, layout.where, second.append)
+            self.assertEqual(len(first), 1)
+            self.assertEqual(first, second)
+            self.assertEqual(executable.stat().st_ino, inode)
 
     def test_a_moved_or_repeated_place_leaves_all_rows_stock(self):
         for code in (TAB_CODE['height'] + TAB_CODE['gap'],
