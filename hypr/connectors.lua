@@ -26,6 +26,17 @@ function M.present(name)
     return set == nil or set[name] == true
 end
 
+-- First connected name of a connector or preference list, else nil.
+function M.first(names)
+    if type(names) == "string" then names = { names } end
+    if type(names) ~= "table" then return nil end
+    local set = M.connected()
+    for _, name in ipairs(names) do
+        if set == nil or set[name] then return name end
+    end
+    return nil
+end
+
 local function kind(name)
     return (name:gsub("%-%d+$", ""))
 end

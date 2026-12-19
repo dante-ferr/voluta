@@ -62,6 +62,18 @@ class WorkspaceRemapTests(unittest.TestCase):
         self.assertEqual(self.load(drm(HDMI_A_2="connected", DP_2="disconnected", eDP_1="connected")),
                          ["1 HDMI-A-2 true", "2 HDMI-A-2 nil", "6 eDP-1 true"])
 
+    def test_first_picks_first_connected_pinned_output(self):
+        script = ('local c = dofile(arg[1] .. "/connectors.lua") '
+                  'print(c.first({"DP-2", "eDP-1"}), c.first("DP-2"), c.first(nil))')
+        stub = HARNESS.split("package.path")[0]
+        with tempfile.TemporaryDirectory() as temp:
+            harness = Path(temp) / "first.lua"
+            harness.write_text(stub + script)
+            result = subprocess.run(["lua", str(harness), str(ROOT / "hypr"),
+                                     drm(DP_2="disconnected", eDP_1="connected")],
+                                    capture_output=True, text=True, check=True)
+        self.assertEqual(result.stdout.split(), ["eDP-1", "nil", "nil"])
+
     def test_unknown_drm_keeps_configured_names(self):
         self.assertEqual(self.load(""), ["1 HDMI-A-1 true", "2 HDMI-A-1 nil", "6 DP-2 true"])
 
@@ -79,6 +91,17 @@ class WaybarOutputTests(unittest.TestCase):
                 self.assertFalse(runtime.connector_present("HDMI-A-1"))
             with mock.patch.object(runtime, "DRM", Path(temp) / "absent"):
                 self.assertTrue(runtime.connector_present("DP-2"))
+
+    def test_preference_list_picks_first_connected(self):
+        with tempfile.TemporaryDirectory() as temp:
+            for name, status in (("card1-DP-2", "disconnected"), ("card1-eDP-1", "connected")):
+                (Path(temp) / name).mkdir()
+                (Path(temp) / name / "status").write_text(status + "\n")
+            with mock.patch.object(runtime, "DRM", Path(temp)):
+                self.assertEqual(runtime.waybar_output(["DP-2", "eDP-1"]), "eDP-1")
+                self.assertEqual(runtime.waybar_output("eDP-1"), "eDP-1")
+                self.assertIsNone(runtime.waybar_output(["DP-2", "HDMI-A-1"]))
+                self.assertIsNone(runtime.waybar_output(None))
 
 
 if __name__ == "__main__":

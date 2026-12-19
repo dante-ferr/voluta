@@ -124,7 +124,7 @@ existing Dolphin/session behavior, but a fresh `init` defaults restoration off.
 | `keybindings` | Chord → command or false; matching defaults are replaced. |
 | `startup` | Name → command or false; login-only custom actions. |
 | `monitors`, `workspaces` | Arrays of Lua API-compatible rule objects, replacing inherited arrays. |
-| `waybar_output` | Connector name or null for the normal all-output configuration. A name that is not connected (per `/sys/class/drm`) falls back to all outputs. |
+| `waybar_output` | Connector name, ordered list of names, or null for the normal all-output configuration. The first connected name (per `/sys/class/drm`) carries the bar; with none connected it falls back to all outputs. A list lets one hostname pick a different screen on different hardware, such as `["DP-2", "eDP-1"]`. |
 | `dolphin_rhi` | Host-specific Qt rendering workaround. |
 | `rgb` | Palette accent token and explicitly selected USB/backend device records. |
 | `appearance` | Shared background policy plus design tokens (typography, density, shape, glass); see [Shared appearance](../integrations/theme.md). |

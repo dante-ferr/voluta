@@ -57,12 +57,11 @@ if settings_ok and settings.initialized then
     for _, workspace in ipairs(settings.workspaces or {}) do hl.workspace_rule(workspace) end
     -- Only monitors that carry Waybar get the tighter top gap; others stay uniform.
     -- Without waybar_output, Waybar is on every monitor ("s[false]": all non-special).
-    -- A pinned connector that is not connected falls back to every monitor,
-    -- matching the generated Waybar config (voluta/runtime.py connector_present).
-    local pinned = settings.waybar_output
+    -- The first connected pinned connector carries the bar; none connected falls
+    -- back to every monitor, matching voluta/runtime.py waybar_output.
     package.loaded["connectors"] = nil
     local connectors_ok, connectors = pcall(require, "connectors")
-    if pinned and connectors_ok and not connectors.present(pinned) then pinned = nil end
+    local pinned = connectors_ok and connectors.first(settings.waybar_output) or nil
     local bar_selector = pinned and ("m[" .. pinned .. "]") or "s[false]"
     hl.workspace_rule({ workspace = bar_selector, gaps_out = { top = 6, right = 20, bottom = 20, left = 20 } })
 end

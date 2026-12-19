@@ -261,8 +261,10 @@ def read(path):
             raise ValueError(f"{path}: {section} must be a list")
     if "dolphin_rhi" in data and type(data["dolphin_rhi"]) is not bool:
         raise ValueError(f"{path}: dolphin_rhi must be boolean")
-    if data.get("waybar_output") is not None and not isinstance(data["waybar_output"], str):
-        raise ValueError(f"{path}: waybar_output must be a connector name or null")
+    output = data.get("waybar_output")
+    if output is not None and not isinstance(output, str) and not (
+            isinstance(output, list) and output and all(isinstance(name, str) and name for name in output)):
+        raise ValueError(f"{path}: waybar_output must be a connector name, a list of names, or null")
     login = data.get("login", {})
     if not isinstance(login, dict) or set(login) - {"main_display"}:
         raise ValueError(f"{path}: login accepts main_display")

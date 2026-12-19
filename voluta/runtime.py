@@ -130,6 +130,12 @@ def connector_present(name):
     return not statuses or statuses.get(name, False)
 
 
+def waybar_output(pinned):
+    """The first connected name of a connector or preference list, else None."""
+    names = [pinned] if isinstance(pinned, str) else list(pinned or [])
+    return next((name for name in names if connector_present(name)), None)
+
+
 def main():
     if sys.argv[1] == 'watch':
         watch()
@@ -138,10 +144,10 @@ def main():
 
         data = json.loads(Path(sys.argv[2]).read_text())
         settings, _ = resolve(config_home(), hostname())
-        # A pinned connector applies only while it is connected; otherwise the
-        # bar falls back to every monitor (the same host may boot elsewhere).
-        pinned = settings.get('waybar_output')
-        if pinned and connector_present(pinned):
+        # The first connected pinned connector carries the bar; with none
+        # connected it falls back to every monitor (a host may boot elsewhere).
+        pinned = waybar_output(settings.get('waybar_output'))
+        if pinned:
             data['output'] = pinned
 
         # Start and end exactly at the windows' inner edges: the window grid

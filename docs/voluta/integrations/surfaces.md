@@ -122,9 +122,9 @@ the grid's top edge at 44px.
 
 Monitors that carry Waybar use a 6px top window gap, matching Waybar's top
 margin, so the space above and below the bar is equal. With `waybar_output` set
-the rule covers only that monitor and the others keep the uniform grid; when it
-is null, or names a connector that is not connected, Waybar is on every monitor
-and so is the rule.
+the rule covers only the first connected monitor it names and the others keep the
+uniform grid; when it is null, or names no connected connector, Waybar is on
+every monitor and so is the rule.
 
 | Anchor | Screen position |
 | --- | --- |
