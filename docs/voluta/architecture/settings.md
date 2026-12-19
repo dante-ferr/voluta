@@ -124,7 +124,7 @@ existing Dolphin/session behavior, but a fresh `init` defaults restoration off.
 | `keybindings` | Chord → command or false; matching defaults are replaced. |
 | `startup` | Name → command or false; login-only custom actions. |
 | `monitors`, `workspaces` | Arrays of Lua API-compatible rule objects, replacing inherited arrays. |
-| `waybar_output` | Connector name or null for the normal all-output configuration. |
+| `waybar_output` | Connector name or null for the normal all-output configuration. A name that is not connected (per `/sys/class/drm`) falls back to all outputs. |
 | `dolphin_rhi` | Host-specific Qt rendering workaround. |
 | `rgb` | Palette accent token and explicitly selected USB/backend device records. |
 | `appearance` | Shared background policy plus design tokens (typography, density, shape, glass); see [Shared appearance](../integrations/theme.md). |
@@ -139,6 +139,14 @@ Host idle files are `idle/<hostname>.conf`; resume hooks are
 `displays/<hostname>/{monitors,workspaces}.conf` supplies a host-specific fallback.
 Declarative monitor/workspace rules override both. Never put a desktop layout in
 a shared fallback that affects the notebook.
+
+When the same hostname boots on different hardware, `hypr/workspaces.lua` maps
+each workspace connector that is not connected onto a connected output no rule
+already names: same connector type first (`HDMI-A-1` → `HDMI-A-2`), then the
+remaining outputs in name order (`DP-2` → `eDP-1`). Connected names are never
+changed, and an empty `/sys/class/drm` keeps the file as written. The shared
+reader is `hypr/connectors.lua`; it reads sysfs instead of querying Hyprland
+during config load.
 
 ## Companion repository
 

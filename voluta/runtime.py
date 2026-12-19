@@ -115,6 +115,21 @@ def watch():
             time.sleep(1)
 
 
+DRM = Path('/sys/class/drm')
+
+
+def connector_present(name):
+    """False only when DRM lists connectors and this one is not connected."""
+    statuses = {}
+    for status in DRM.glob('card*-*/status'):
+        connector = status.parent.name.split('-', 1)[1]
+        try:
+            statuses[connector] = statuses.get(connector) or status.read_text().strip() == 'connected'
+        except OSError:
+            return True
+    return not statuses or statuses.get(name, False)
+
+
 def main():
     if sys.argv[1] == 'watch':
         watch()
@@ -123,8 +138,11 @@ def main():
 
         data = json.loads(Path(sys.argv[2]).read_text())
         settings, _ = resolve(config_home(), hostname())
-        if settings.get('waybar_output'):
-            data['output'] = settings['waybar_output']
+        # A pinned connector applies only while it is connected; otherwise the
+        # bar falls back to every monitor (the same host may boot elsewhere).
+        pinned = settings.get('waybar_output')
+        if pinned and connector_present(pinned):
+            data['output'] = pinned
 
         # Start and end exactly at the windows' inner edges: the window grid
         # gap plus the border drawn inside each window.

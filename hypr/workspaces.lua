@@ -10,6 +10,9 @@ local conf_path = config .. "/hypr/workspaces.conf"
 local probe = io.open(conf_path, "r")
 if probe then probe:close() else conf_path = config .. "/voluta/displays/" .. host .. "/workspaces.conf" end
 
+-- Rules are collected first so connectors missing on this machine can be
+-- remapped onto the connected outputs (see connectors.lua).
+local rules, names, seen = {}, {}, {}
 local f = io.open(conf_path, "r")
 if f then
     for raw_line in f:lines() do
@@ -36,10 +39,22 @@ if f then
                             rule.gaps_out = tonumber(opt:match("^gapsout:(.+)"))
                         end
                     end
-                    hl.workspace_rule(rule)
+                    table.insert(rules, rule)
+                    if rule.monitor and not seen[rule.monitor] then
+                        seen[rule.monitor] = true
+                        table.insert(names, rule.monitor)
+                    end
                 end
             end
         end
     end
     f:close()
+end
+
+package.loaded["connectors"] = nil
+local connectors_ok, connectors = pcall(require, "connectors")
+local map = connectors_ok and connectors.remap(names) or {}
+for _, rule in ipairs(rules) do
+    if rule.monitor and map[rule.monitor] then rule.monitor = map[rule.monitor] end
+    hl.workspace_rule(rule)
 end
