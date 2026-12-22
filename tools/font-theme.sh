@@ -27,4 +27,4 @@ for ini in "$config/gtk-3.0/settings.ini" "$config/gtk-4.0/settings.ini"; do
 done
 command -v gsettings >/dev/null && gsettings set org.gnome.desktop.interface font-name "$gtk_font" || true
 "$root/tools/refresh-theme.sh"
-echo "Font theme: $1 (reopen Brave, Dolphin and Discord; Waybar reloads with the palette)"
+echo "Font theme: $1 (reopen Brave, Dolphin and Discord; VS Code restarts when its UI font changes; Waybar reloads with the palette)"

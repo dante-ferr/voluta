@@ -54,17 +54,15 @@ THEME_ONLY_CONSUMERS = (
     },
     {
         'name': 'vscode',
-        # The Wallust Theme extension reads fixed cache paths, not ~/.config.
-        'theme_root': 'cache',
-        'theme': 'wallust/colors',
+        'theme': 'Code/User/settings.json',
         'packages': ('code', 'visual-studio-code-bin', 'vscodium', 'vscodium-bin', 'cursor-bin'),
         'binaries': ('code', 'code-oss', 'codium', 'cursor'),
-        'extension': 'saatvik333.wallust-theme',
+        'extension': 'subframe7536.custom-ui-style',
         'extension_dirs': ('.vscode', '.vscode-oss', '.cursor'),
         'inactive_note': 'Theme file present; install VS Code yourself. Voluta does not install editors.',
-        'theme_missing_note': 'VS Code is installed but ~/.cache/wallust/colors is missing; run make vscode.',
-        'incomplete_note': 'The Wallust Theme extension (saatvik333.wallust-theme) is not installed; run make vscode.',
-        'ready_note': 'The Wallust Theme extension follows Wallust; select the Wallust color theme or run make vscode.',
+        'theme_missing_note': 'VS Code is installed but ~/.config/Code/User/settings.json is missing; run make vscode.',
+        'incomplete_note': 'The Custom UI Style extension (subframe7536.custom-ui-style) is not installed; run make vscode.',
+        'ready_note': 'Custom UI Style applies the shared UI font; run Custom UI Style: Reload after make vscode.',
     },
     {
         'name': 'bb',

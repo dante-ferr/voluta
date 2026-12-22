@@ -131,6 +131,7 @@ Design-token consumers rewrite marked blocks or conf keys on publish:
 | GTK 3/4 `gtk.css` | Appended `@@voluta-design` ui font block |
 | Dolphin paint + live hook | QSS, qt6ct fonts, glass alphas from tokens / `theme.json` |
 | Walltag `colors-walltag.css` | Libadwaita tokens; `custom_css` reloads while the app is open |
+| VS Code workbench, Markdown preview, and notebooks | `custom-ui-style.font.sansSerif`, patched `--cus-sans`, the webview `.github-markdown-body` rule, and the workbench JavaScript `:host-context(.linux)` stacks, once `make vscode` opted in |
 | bb `theme.css` | `--font-sans`, `--font-mono`, `--font-serif`, `--font-terminal`, and `--radius` from the design tokens |
 
 Limusic is an [external theme-only consumer](../architecture/integration_categories.md).
@@ -138,19 +139,33 @@ Karere’s CSS is always written the same way, but WhatsApp Web injection needs 
 optional `karere` feature. `voluta doctor` reports each app relative to its theme
 file.
 
-VS Code is an external theme-only consumer through the Wallust Theme extension
-(`saatvik333.wallust-theme`). That extension reads fixed paths, so Wallust writes
-`~/.cache/wallust/colors` (16 hex lines, `colors-vscode`) and
-`~/.cache/wallust/colors.json` (`colors-vscode.json`). The publisher stamps the
-resolved base into `special.background`, which the extension uses for color0.
-Without these files the extension reports “Wallust colors file not found”.
-Run `make vscode`: it runs `voluta update`, refreshes the theme, installs the
-extension for each `code`, `code-oss`, `codium` or `cursor` found when missing,
-and sets `workbench.colorTheme` to `Wallust` in that editor's user
-`settings.json` (comments kept, `.voluta-backup` copy kept). Set
-`VOLUTA_VSCODE_THEME="Wallust Bordered"` for the bordered variant. Voluta does
-not install editors. `voluta doctor` lists `vscode` as an optional consumer and
-reports `incomplete` when an editor is installed without the extension.
+VS Code takes only the ui font; its colors and editor font stay the user's.
+VS Code draws its interface in `system-ui`, which its Chromium resolves to the
+fontconfig sans-serif default. It ignores the GTK font, fontconfig rules for
+`system-ui`, and fontconfig aliases, so the font has to be named in the
+workbench CSS. The Custom UI Style extension (`subframe7536.custom-ui-style`)
+patches the installed workbench from `custom-ui-style.font.sansSerif`.
+
+Run `make vscode` once. For each `code`, `code-oss` or `codium` found, it:
+
+1. Installs a pacman hook (`/etc/pacman.d/hooks/voluta-<package>-owner.hook`,
+   sudo) and gives the user ownership of the install directory now and after
+   every upgrade. Custom UI Style cannot patch a root-owned install.
+2. Installs Custom UI Style when it is missing.
+3. Adds `custom-ui-style.font.sansSerif` to the user `settings.json` (comments
+   kept, `.voluta-backup` copy kept).
+
+Then run **Custom UI Style: Reload** in VS Code. That first Reload writes the
+font into the installed workbench CSS, into the webview HTML that Markdown
+preview loads, and into the workbench JavaScript stacks that notebook cells
+use. Custom UI Style does not re-apply that patch on startup, so a later
+settings change alone would leave the old font after a restart. From then on
+the publisher rewrites `custom-ui-style.font.sansSerif`, `--cus-sans` in the
+patched CSS, the `.github-markdown-body` webview rule, and those JavaScript
+stacks whenever the ui font changes (`make font-light`, `make font-futuristic`),
+updates the workbench checksums, and restarts a running editor. Settings
+without the key are never touched. The stack is the ui family, its base family
+for a style name, and the fallbacks. Voluta does not install editors.
 
 bb is an external theme-only consumer. Wallust writes
 `~/.bb/theme/voluta/theme.css` from `wallust/templates/colors-bb.css`.

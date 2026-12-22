@@ -32,19 +32,18 @@ class DoctorTests(unittest.TestCase):
 
     def vscode(self, *, extension):
         spec = next(item for item in deploy.THEME_ONLY_CONSUMERS if item['name'] == 'vscode')
-        cache = self.root / 'cache'
-        (cache / 'wallust').mkdir(parents=True)
-        (cache / 'wallust/colors').write_text('#000000\n' * 16)
+        settings = self.config / 'Code/User/settings.json'
+        settings.parent.mkdir(parents=True)
+        settings.write_text('{\n  "custom-ui-style.font.sansSerif": "Oxanium"\n}\n')
         home = self.root / 'home'
         if extension:
-            (home / '.vscode/extensions/saatvik333.wallust-theme-1.1.1').mkdir(parents=True)
-        with patch.dict('os.environ', {'XDG_CACHE_HOME': str(cache)}), \
-             patch.object(deploy.Path, 'home', return_value=home), \
+            (home / '.vscode/extensions/subframe7536.custom-ui-style-0.7.3').mkdir(parents=True)
+        with patch.object(deploy.Path, 'home', return_value=home), \
              patch.object(deploy, 'package_installed', return_value=False), \
              patch.object(deploy, 'any_binary_present', return_value=True):
             return deploy.theme_only_consumer_status(spec, self.config)
 
-    def test_vscode_reads_the_cache_and_needs_the_extension(self):
+    def test_vscode_needs_the_custom_ui_style_extension(self):
         report = self.vscode(extension=False)
         self.assertTrue(report['theme_present'])
         self.assertEqual(report['status'], 'incomplete')

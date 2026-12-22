@@ -1,84 +1,114 @@
 #!/usr/bin/env python3
-"""Install the Wallust Theme extension and select it in VS Code-family editors.
+"""Give VS Code's interface the Voluta UI font; the editor keeps its own font.
 
-Wallust writes `~/.cache/wallust/colors` and `colors.json` (see wallust.toml);
-the extension (saatvik333.wallust-theme) watches them and regenerates its
-"Wallust" color theme live. This script only installs the extension when it is
-missing and sets `workbench.colorTheme` in each editor's user settings.json. The
-file is JSON with comments, so the key is edited in place and everything else,
-including comments and trailing commas, is kept. A `.voluta-backup` copy is kept.
+For each VS Code-family editor found, this installs Custom UI Style when it is
+missing and adds `custom-ui-style.font.sansSerif` to the user settings.json
+(comments kept, `.voluta-backup` copy kept). From then on the theme publisher
+rewrites that key, the patched workbench CSS, the Markdown preview webview,
+and the notebook JavaScript stacks on every font switch.
+
+Custom UI Style patches the installed workbench, so the install directory must be
+owned by the user. A pacman hook (sudo) restores that ownership after every
+upgrade of the editor package.
 """
-import json
+import getpass
 import os
 from pathlib import Path
-import re
 import shutil
 import subprocess
 import sys
+import tempfile
 
-EXTENSION = "saatvik333.wallust-theme"
-THEME = os.environ.get("VOLUTA_VSCODE_THEME", "Wallust")
-# (command, settings directory under XDG_CONFIG_HOME)
-EDITORS = (("code", "Code"), ("code-oss", "Code - OSS"), ("codium", "VSCodium"), ("cursor", "Cursor"))
-KEY = '"workbench.colorTheme"'
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "voluta"))
+from cli import config_home, hostname, resolve
+from design import resolve_design
+import vscode
+
+HOOKS = Path("/etc/pacman.d/hooks")
 
 
-def config_home():
-    return Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config"))
+def hook_text(package, root, user):
+    return (
+        "[Trigger]\nOperation = Install\nOperation = Upgrade\nType = Package\n"
+        f"Target = {package}\n\n"
+        "[Action]\n"
+        f"Description = Letting {user} patch {package} with Custom UI Style (Voluta)\n"
+        "When = PostTransaction\n"
+        f"Exec = /usr/bin/chown -R {user} {root}\n"
+    )
 
 
-def set_theme(text, theme=THEME):
-    """Return settings text with workbench.colorTheme set to theme."""
-    value = json.dumps(theme)
-    pattern = re.compile(r'("workbench\.colorTheme"\s*:\s*)"(?:[^"\\]|\\.)*"')
-    if pattern.search(text):
-        return pattern.sub(lambda m: m[1] + value, text, count=1)
-    stripped = text.strip()
-    if not stripped:
-        return "{\n  " + KEY + ": " + value + ",\n}\n"
-    brace = text.index("{")
-    return text[:brace + 1] + "\n  " + KEY + ": " + value + "," + text[brace + 1:]
+def own_install(package, root, user):
+    hook = HOOKS / f"voluta-{package}-owner.hook"
+    text = hook_text(package, root, user)
+    if hook.is_file() and hook.read_text() == text and root.stat().st_uid == os.getuid():
+        return True
+    with tempfile.NamedTemporaryFile("w", suffix=".hook", delete=False) as handle:
+        handle.write(text)
+    try:
+        for command in (["sudo", "install", "-Dm644", handle.name, str(hook)],
+                        ["sudo", "chown", "-R", user, str(root)]):
+            print("Running:", " ".join(command))
+            if subprocess.run(command).returncode:
+                return False
+    finally:
+        os.unlink(handle.name)
+    return True
 
 
 def ensure_extension(command):
     listed = subprocess.run([command, "--list-extensions"], capture_output=True, text=True)
-    if listed.returncode == 0 and EXTENSION in listed.stdout.lower().split():
+    if listed.returncode == 0 and vscode.EXTENSION in listed.stdout.lower().split():
         return True
-    print(f"{command}: installing {EXTENSION}")
-    return subprocess.run([command, "--install-extension", EXTENSION]).returncode == 0
+    print(f"{command}: installing {vscode.EXTENSION}")
+    return subprocess.run([command, "--install-extension", vscode.EXTENSION]).returncode == 0
 
 
-def configure(command, directory):
-    settings = config_home() / directory / "User/settings.json"
-    if not shutil.which(command) and not settings.parent.is_dir():
-        return None
-    if shutil.which(command) and not ensure_extension(command):
-        print(f"{command}: could not install {EXTENSION}; install it from the extensions view.", file=sys.stderr)
+def opt_in(settings, value):
     text = settings.read_text() if settings.is_file() else ""
-    updated = set_theme(text)
+    updated = vscode.set_font(text, value, insert=True)
     if updated == text:
-        print(f"{directory}: already uses the {THEME} theme.")
-        return False
+        return
     settings.parent.mkdir(parents=True, exist_ok=True)
     if settings.is_file():
         settings.with_suffix(".json.voluta-backup").write_text(text)
     temporary = settings.with_suffix(".json.tmp")
     temporary.write_text(updated)
-    temporary.replace(settings)
-    print(f"{directory}: set workbench.colorTheme to {THEME}.")
-    return True
+    temporary.replace(settings.resolve() if settings.is_symlink() else settings)
 
 
 def main():
-    cache = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "wallust/colors"
-    if not cache.is_file():
-        print(f"{cache} is missing; run make theme first.", file=sys.stderr)
-        return 1
-    results = [configure(command, directory) for command, directory in EDITORS]
-    if all(result is None for result in results):
+    settings, _ = resolve(config_home(), hostname(None))
+    value = vscode.font_value(resolve_design(settings.get("appearance", {})))
+    config = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config"))
+    user = getpass.getuser()
+    found = False
+    failed = False
+    for command, directory, package in vscode.EDITORS:
+        if not shutil.which(command):
+            continue
+        found = True
+        root = vscode.install_root(package)
+        if root is None:
+            print(f"{command}: package {package} is not installed; skipping.", file=sys.stderr)
+            failed = True
+            continue
+        if not own_install(package, root, user):
+            print(f"{command}: could not install the pacman hook for {root}.", file=sys.stderr)
+            failed = True
+            continue
+        if not ensure_extension(command):
+            print(f"{command}: could not install {vscode.EXTENSION}.", file=sys.stderr)
+            failed = True
+            continue
+        opt_in(config / directory / "User/settings.json", value)
+        vscode.patch_install(root, value)
+        print(f"{command}: interface font {value}")
+    if not found:
         print("No VS Code-family editor found. Voluta does not install editors.", file=sys.stderr)
         return 1
-    return 0
+    return 1 if failed else 0
 
 
 if __name__ == "__main__":

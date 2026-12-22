@@ -27,6 +27,9 @@ class ThemeTests(unittest.TestCase):
         reapply = patch.object(theme, "reapply_bb_theme", return_value=False)
         reapply.start()
         self.addCleanup(reapply.stop)
+        vscode_sync = patch.object(theme.vscode, "sync_installs", return_value=False)
+        vscode_sync.start()
+        self.addCleanup(vscode_sync.stop)
         self.config = self.root / "config"
         self.settings = self.config / "voluta"
         self.cache = self.root / "cache"
@@ -40,6 +43,14 @@ class ThemeTests(unittest.TestCase):
 
     def publish(self):
         return theme.publish(self.config, self.cache, self.settings, "test-host")
+
+    def test_vscode_font_follows_the_ui_font_once_opted_in(self):
+        opted = self.write("Code/User/settings.json", '{\n  "custom-ui-style.font.sansSerif": "Old",\n}\n')
+        other = self.write("VSCodium/User/settings.json", '{\n  "a": 1\n}\n')
+        self.publish()
+        self.assertNotIn('"Old"', opted.read_text())
+        self.assertIn("sans-serif", opted.read_text())
+        self.assertEqual(other.read_text(), '{\n  "a": 1\n}\n')
 
     def test_vscode_colors_json_gets_the_resolved_background(self):
         path = self.cache / "wallust/colors.json"

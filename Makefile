@@ -21,7 +21,7 @@ help:
 		'make brave-colors    Optional: patched Brave: Wallust tab groups, short vertical tabs' \
 		'make karere      Install karere-custom-css for WhatsApp Web palette injection' \
 		'make vesktop     Deploy, theme, and enable Vesktop transparency' \
-		'make vscode      Wallust palette and Wallust Theme for VS Code' \
+		'make vscode      UI font for the VS Code interface (sudo)' \
 		'make bb          Deploy, theme, and activate the Voluta palette in bb' \
 		'make theme       Refresh Wallust consumers' \
 		'make font-light  Light Monaspace UI font (font-futuristic: Oxanium)' \

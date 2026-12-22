@@ -14,7 +14,7 @@ TASKS = {
     "brave-launcher": "optional: Voluta Brave entry with extensions preloaded",
     "karere": "install karere-custom-css for WhatsApp Web palette injection",
     "vesktop": "deploy, theme, and enable Vesktop transparency",
-    "vscode": "deploy the Wallust palette and select the Wallust Theme in VS Code",
+    "vscode": "give the VS Code interface the UI font (Custom UI Style, pacman hook via sudo)",
     "bb": "deploy, theme, and activate the Voluta palette in bb",
     "font": "switch the UI font theme: futuristic (Oxanium) or light (Monaspace Argon Light)",
 }
@@ -59,10 +59,9 @@ def run(name, argument=None):
             print("Vesktop reloads ~/.config/vesktop/themes/voluta.theme.css on every wallpaper change.\n"
                   "Rerun this command after closing Vesktop if it was open.")
         elif name == "vscode":
-            _run(VOLUTA, "update")
-            refresh_theme()
             _run(sys.executable, ROOT / "tools" / "setup-vscode.py")
-            print("The Wallust Theme extension reloads ~/.cache/wallust/colors on every wallpaper change.")
+            print("In VS Code, run \"Custom UI Style: Reload\" from the Command Palette.\n"
+                  "Later font switches rewrite the patched workbench and restart a running editor.")
         elif name == "bb":
             _run(VOLUTA, "update")
             refresh_theme()

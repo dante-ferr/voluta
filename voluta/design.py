@@ -363,6 +363,21 @@ def split_weight(family):
     return (base, weight) if base and weight else (family, None)
 
 
+def ui_font_stack(design):
+    """The ui family, then its base family for a style name, then the fallbacks.
+
+    Chromium cannot load every installed family on every system (Monaspace, for
+    one, falls back to Noto Sans on some hosts) and then walks this list, so a
+    style name ("Monaspace Argon Light") is followed by its base ("Monaspace Argon").
+    """
+    ui = design["typography"]["ui"]
+    base, weight = split_weight(ui["family"])
+    stack = css_font_stack(ui)
+    if weight:
+        stack = stack.replace(f'"{ui["family"]}"', f'"{ui["family"]}", "{base}"', 1)
+    return stack
+
+
 def gtk_font_block(design):
     """GTK CSS font for every app, Brave's interface included.
 
@@ -374,10 +389,8 @@ def gtk_font_block(design):
     a fallback renders Light too. Chromium ignores GTK for size and spacing.
     """
     ui = design["typography"]["ui"]
-    base, weight = split_weight(ui["family"])
-    stack = css_font_stack(ui)
-    if weight:
-        stack = stack.replace(f'"{ui["family"]}"', f'"{ui["family"]}", "{base}"', 1)
+    _, weight = split_weight(ui["family"])
+    stack = ui_font_stack(design)
     return (
         "/* Shared UI font from appearance.typography.ui */\n"
         "window, window.background, .background, headerbar, label, button, entry, menuitem {\n"
@@ -409,11 +422,7 @@ def vesktop_font_block(design):
 
 def bb_font_tokens(design):
     """bb theme tokens for the shared UI, mono, display, and terminal fonts."""
-    ui = design["typography"]["ui"]
-    base, weight = split_weight(ui["family"])
-    stack = css_font_stack(ui)
-    if weight:
-        stack = stack.replace(f'"{ui["family"]}"', f'"{ui["family"]}", "{base}"', 1)
+    stack = ui_font_stack(design)
     mono = css_font_stack(design["typography"]["mono"])
     display = css_font_stack(design["typography"]["display"])
     return {

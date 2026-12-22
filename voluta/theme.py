@@ -27,6 +27,7 @@ from design import (
     theme_css,
     theme_sh,
 )
+import vscode
 
 
 def read_palette(path):
@@ -216,6 +217,12 @@ def publish_design(config, cache, design, background=None, background_rgb=None, 
     # Web-view apps ignore GTK fonts, so they get the same shared block.
     for relative in ("karere/custom.css", "limusic/matugen.css"):
         edit(relative, lambda text: _ensure_gtk_design_block(text, design, web_app_font_block(design)))
+
+    # VS Code settings opt in through `make vscode`. Custom UI Style does not
+    # re-apply on startup, so the publisher also rewrites the patched workbench.
+    for path in vscode.settings_files(config):
+        edit(path.relative_to(config), lambda text: vscode.set_font(text, vscode.font_value(design)))
+    changed = vscode.sync_installs(config, vscode.font_value(design)) or changed
 
     # bb theme lives outside XDG_CONFIG_HOME. Wallust writes it; publish stamps tokens.
     path = bb_theme_file()
