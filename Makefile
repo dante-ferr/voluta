@@ -4,7 +4,7 @@ VOLUTA := $(ROOT)/bin/voluta
 PYTHON := /usr/bin/python3
 QMLFORMAT ?= /usr/lib/qt6/bin/qmlformat
 
-.PHONY: help init dry-run install update deps doctor apply browser brave-policy brave-launcher brave-colors brave-colors-off karere vesktop vscode theme font-futuristic font-light docs-serve preview-login test syntax check
+.PHONY: help init dry-run install update deps doctor apply browser brave-policy brave-launcher brave-colors brave-colors-off karere vesktop vscode bb theme font-futuristic font-light docs-serve preview-login test syntax check
 
 help:
 	@printf '%s\n' \
@@ -22,6 +22,7 @@ help:
 		'make karere      Install karere-custom-css for WhatsApp Web palette injection' \
 		'make vesktop     Deploy, theme, and enable Vesktop transparency' \
 		'make vscode      Wallust palette and Wallust Theme for VS Code' \
+		'make bb          Deploy, theme, and activate the Voluta palette in bb' \
 		'make theme       Refresh Wallust consumers' \
 		'make font-light  Light Monaspace UI font (font-futuristic: Oxanium)' \
 		'make docs-serve  Preview docs at http://localhost:3000' \
@@ -74,6 +75,9 @@ vesktop:
 
 vscode:
 	$(VOLUTA) vscode
+
+bb:
+	$(VOLUTA) bb
 
 theme:
 	$(VOLUTA) theme refresh

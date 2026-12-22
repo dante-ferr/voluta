@@ -1,0 +1,140 @@
+/* bb wallpaper palette. Wallust writes ~/.bb/theme/voluta/theme.css.
+ *
+ * bb injects this file as the last stylesheet. Custom themes stay on disk;
+ * `bb theme set voluta` copies the file into the running app. Wallpaper
+ * refreshes rewrite the file and run that command again while voluta is active.
+ *
+ * The accent matches Limusic, Karere, and Vesktop: color12 lifted on a dark
+ * palette. The shared background publisher replaces the extracted background
+ * with the resolved base, then stamps the vivid selection onto --primary.
+ * Square corners follow appearance.shape. Fonts are rewritten from the shared
+ * design tokens after every Wallust refresh.
+ *
+ * Window layers follow Vesktop: the sidebar uses 90% opacity (`e6`). The
+ * main pane uses 80% (`cc`) so the large canvas stays closer to the current
+ * Vesktop window. Nested layers stay clear so those sheets do not stack.
+ * `--canvas` stays opaque because bb derives cards, menus, and hairlines from
+ * it. Cards, the composer, menus, and dialogs stay opaque so text stays
+ * readable. The desktop window itself must start with `--transparent-window`
+ * or the compositor never sees these alpha values.
+ */
+
+{% set accent = color12 | lighten(0.35) if style == "dark" else color4 | lighten(0.30) %}
+{% set ink = foreground | lighten(0.30) %}
+
+:root,
+.light,
+.dark {
+    --canvas: {{background}};
+    --ink: {{ink}};
+    --primary: {{accent}};
+    --primary-foreground: {{background}};
+    --muted-foreground: color-mix(in oklch, var(--ink) 70%, var(--canvas));
+    --subtle-foreground: color-mix(in oklch, var(--ink) 58%, var(--canvas));
+    --readback-foreground: color-mix(in oklch, var(--ink) 64%, var(--canvas));
+
+    --destructive: {{color1}};
+    --destructive-foreground: {{background}};
+    --destructive-text: {{color9 | lighten(0.25)}};
+    --warning: {{color3}};
+    --warning-text: {{color11 | lighten(0.20)}};
+    --attention: {{color3 | lighten(0.15)}};
+    --success: {{color2 | lighten(0.15)}};
+    --diff-added: {{color2 | lighten(0.15)}};
+    --diff-removed: {{color1 | lighten(0.15)}};
+    --pr-merged: {{color5 | lighten(0.20)}};
+    --file-accent: {{accent}};
+
+    --ansi-0: {{color0}};
+    --ansi-1: {{color1}};
+    --ansi-2: {{color2}};
+    --ansi-3: {{color3}};
+    --ansi-4: {{color4}};
+    --ansi-5: {{color5}};
+    --ansi-6: {{color6}};
+    --ansi-7: {{color7}};
+    --ansi-8: {{color8}};
+    --ansi-9: {{color9}};
+    --ansi-10: {{color10}};
+    --ansi-11: {{color11}};
+    --ansi-12: {{color12}};
+    --ansi-13: {{color13}};
+    --ansi-14: {{color14}};
+    --ansi-15: {{color15}};
+    --ansi-bg-fg-0: {{ink}};
+    --ansi-bg-fg-1: {{ink}};
+    --ansi-bg-fg-2: {{ink}};
+    --ansi-bg-fg-3: {{ink}};
+    --ansi-bg-fg-4: {{ink}};
+    --ansi-bg-fg-5: {{ink}};
+    --ansi-bg-fg-6: {{ink}};
+    --ansi-bg-fg-7: {{background}};
+    --ansi-bg-fg-8: {{ink}};
+    --ansi-bg-fg-9: {{background}};
+    --ansi-bg-fg-10: {{background}};
+    --ansi-bg-fg-11: {{background}};
+    --ansi-bg-fg-12: {{background}};
+    --ansi-bg-fg-13: {{background}};
+    --ansi-bg-fg-14: {{background}};
+    --ansi-bg-fg-15: {{background}};
+
+    --radius: 0px;
+    --font-sans: "Oxanium", sans-serif;
+    --font-mono: "Monaspace Argon", monospace;
+    --font-serif: "Cinzel", serif;
+    --font-terminal: "Monaspace Argon", monospace;
+
+    --voluta-glass: {{background}}cc;
+    --voluta-glass-side: {{background}}e6;
+}
+
+html.bb-app-shell-root,
+body.bb-app-shell,
+body.bb-app-shell #root {
+    background-color: transparent;
+}
+
+[class~="bg-sidebar"] {
+    background-color: var(--voluta-glass-side);
+}
+
+[class~="bg-sidebar"] [class~="bg-sidebar"] {
+    background-color: transparent;
+}
+
+[class~="bg-background"] {
+    background-color: var(--voluta-glass);
+}
+
+[class~="bg-background"] [class~="bg-background"] {
+    background-color: transparent;
+}
+
+/* The framed desktop card paints a second pane sheet on ::before. Clear it so
+   the main pane is the only glass layer, matching the browser stack. */
+[class*="before:bg-background"]::before {
+    background-color: transparent;
+}
+
+header[class*="bg-surface-scrim"] {
+    background-color: transparent;
+}
+
+[data-overflow-fade] {
+    background-image: none;
+}
+
+.bg-card,
+[class~="bg-popover"],
+[class~="bg-surface-raised-solid"],
+[role="dialog"],
+[data-vaul-drawer] {
+    background-color: var(--canvas);
+}
+
+/* Nested `bg-background` clears the composer unless this rule wins on
+   specificity. Vesktop keeps the message field opaque. */
+main[class~="bg-background"] form[class~="bg-background"],
+[class~="bg-background"] form[class~="bg-background"] {
+    background-color: var(--canvas);
+}

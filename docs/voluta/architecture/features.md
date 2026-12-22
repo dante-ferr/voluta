@@ -15,7 +15,7 @@ personal values; reusable integration implementations belong in the public core.
 | Optional integrations | SDDM theme installation; browser-specific theming/extensions (Brave/Floorp — see [Brave with Prismwing and Gallery](../integrations/brave.md)); Karere WhatsApp Web palette injection (`karere-custom-css`); developer shell tooling (conda, Android SDK, Linuxbrew, etc.); OBS controls; RGB device support; session save/restore; switching to a second rice; advanced Dolphin injection/build tooling. |
 | Personal/host values | Preferred apps, keyboard layouts, bindings, paths, idle timings, module enablement, monitor profiles, device IDs, Bluetooth targets, and machine-specific GPU/power workarounds. These are settings rather than separately shipped features. |
 
-Theme-only third-party apps (Karere, Limusic), always-on Wallust consumers, soft
+Theme-only third-party apps (Karere, Limusic, Vesktop, bb), always-on Wallust consumers, soft
 `PATH` checks, and feature modules are different kinds of integration. See
 [Integration categories](integration_categories.md) before adding a new app or
 flag.

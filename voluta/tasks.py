@@ -15,6 +15,7 @@ TASKS = {
     "karere": "install karere-custom-css for WhatsApp Web palette injection",
     "vesktop": "deploy, theme, and enable Vesktop transparency",
     "vscode": "deploy the Wallust palette and select the Wallust Theme in VS Code",
+    "bb": "deploy, theme, and activate the Voluta palette in bb",
     "font": "switch the UI font theme: futuristic (Oxanium) or light (Monaspace Argon Light)",
 }
 FONT_THEMES = ("futuristic", "light")
@@ -62,6 +63,12 @@ def run(name, argument=None):
             refresh_theme()
             _run(sys.executable, ROOT / "tools" / "setup-vscode.py")
             print("The Wallust Theme extension reloads ~/.cache/wallust/colors on every wallpaper change.")
+        elif name == "bb":
+            _run(VOLUTA, "update")
+            refresh_theme()
+            _run(sys.executable, ROOT / "tools" / "setup-bb.py")
+            print("Wallpaper changes rewrite ~/.bb/theme/voluta/theme.css and reapply it while voluta is active.\n"
+                  "Restart bb after this command so the window starts with --transparent-window.")
         elif name == "font":
             _run(ROOT / "tools" / "font-theme.sh", argument)
         else:

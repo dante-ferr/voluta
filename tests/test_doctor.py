@@ -53,6 +53,19 @@ class DoctorTests(unittest.TestCase):
     def test_vscode_ready_with_extension(self):
         self.assertEqual(self.vscode(extension=True)['status'], 'ready')
 
+    def test_bb_theme_lives_outside_xdg_config(self):
+        spec = next(item for item in deploy.THEME_ONLY_CONSUMERS if item['name'] == 'bb')
+        home = self.root / 'home'
+        theme = home / '.bb/theme/voluta/theme.css'
+        theme.parent.mkdir(parents=True)
+        theme.write_text('--canvas: #000;\n')
+        with patch.dict('os.environ', {'HOME': str(home)}), \
+             patch.object(deploy, 'consumer_app_installed', return_value=False):
+            report = deploy.theme_only_consumer_status(spec, self.config)
+        self.assertEqual(report['theme'], str(theme))
+        self.assertTrue(report['theme_present'])
+        self.assertEqual(report['status'], 'inactive')
+
     def test_limusic_ready_when_installed_and_themed(self):
         theme = self.config / 'limusic/matugen.css'
         theme.parent.mkdir(parents=True)

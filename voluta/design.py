@@ -407,6 +407,24 @@ def vesktop_font_block(design):
     )
 
 
+def bb_font_tokens(design):
+    """bb theme tokens for the shared UI, mono, display, and terminal fonts."""
+    ui = design["typography"]["ui"]
+    base, weight = split_weight(ui["family"])
+    stack = css_font_stack(ui)
+    if weight:
+        stack = stack.replace(f'"{ui["family"]}"', f'"{ui["family"]}", "{base}"', 1)
+    mono = css_font_stack(design["typography"]["mono"])
+    display = css_font_stack(design["typography"]["display"])
+    return {
+        "--font-sans": stack,
+        "--font-mono": mono,
+        "--font-serif": display,
+        "--font-terminal": mono,
+        "--radius": css_px(design["shape"]["radius_sharp_px"]),
+    }
+
+
 def web_app_font_block(design):
     """Shared UI font for web-view apps (Karere, Limusic) that ignore GTK font settings."""
     ui = design["typography"]["ui"]

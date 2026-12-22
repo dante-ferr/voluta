@@ -19,9 +19,14 @@ class ThemeTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
-        environment = patch.dict(os.environ, {"XDG_STATE_HOME": str(self.root / "state")})
+        home = self.root / "home"
+        home.mkdir()
+        environment = patch.dict(os.environ, {"HOME": str(home), "XDG_STATE_HOME": str(self.root / "state")})
         environment.start()
         self.addCleanup(environment.stop)
+        reapply = patch.object(theme, "reapply_bb_theme", return_value=False)
+        reapply.start()
+        self.addCleanup(reapply.stop)
         self.config = self.root / "config"
         self.settings = self.config / "voluta"
         self.cache = self.root / "cache"
@@ -137,6 +142,38 @@ class ThemeTests(unittest.TestCase):
         self.assertNotIn("opacity:", gtk)
         self.assertIn("window.karere:not(.chromium),", gtk)
         self.assertIn("backdrop-filter: blur(24px);", gtk)
+
+    def test_bb_template_maps_wallust_tokens_without_fixed_colors(self):
+        text = (ROOT / "wallust/templates/colors-bb.css").read_text()
+        self.assertIn("--canvas: {{background}};", text)
+        self.assertIn("--primary: {{accent}};", text)
+        self.assertIn("--ansi-0: {{color0}};", text)
+        self.assertIn("--radius: 0px;", text)
+        self.assertIn("--voluta-glass: {{background}}cc;", text)
+        self.assertIn("--voluta-glass-side: {{background}}e6;", text)
+        self.assertIn("main[class~=\"bg-background\"] form[class~=\"bg-background\"]", text)
+        self.assertIn("background-color: transparent;", text)
+        self.assertIsNone(re.search(r"#[0-9a-fA-F]{3,8}\b", text), "no fixed colors")
+
+    def test_bb_follows_the_shared_background_fonts_and_selection(self):
+        css = Path.home() / ".bb/theme/voluta/theme.css"
+        css.parent.mkdir(parents=True)
+        css.write_text(
+            "--canvas: #0A1515;\n--ink: #80BAED;\n--primary: #54222B;\n"
+            "--primary-foreground: #0A1515;\n--font-sans: \"Old\", sans-serif;\n"
+            "--radius: 8px;\n"
+        )
+        self.assertTrue(self.publish())
+        text = css.read_text()
+        self.assertIn("--canvas: #060e0e;", text)
+        self.assertIn("--ink: #80BAED;", text)
+        palette = theme.read_palette(self.shell)
+        highlight, selected = ("#%02x%02x%02x" % value for value in theme.selection_colors(palette, (6, 14, 14)))
+        self.assertIn(f"--primary: {highlight};", text)
+        self.assertIn(f"--primary-foreground: {selected};", text)
+        self.assertIn('--font-sans: "Oxanium"', text)
+        self.assertIn("--radius: 0px;", text)
+        self.assertFalse(self.publish())
 
     def test_vesktop_follows_the_shared_background(self):
         template = (ROOT / "wallust/templates/colors-vesktop.css").read_text()

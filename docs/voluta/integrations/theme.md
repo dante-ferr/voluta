@@ -131,6 +131,7 @@ Design-token consumers rewrite marked blocks or conf keys on publish:
 | GTK 3/4 `gtk.css` | Appended `@@voluta-design` ui font block |
 | Dolphin paint + live hook | QSS, qt6ct fonts, glass alphas from tokens / `theme.json` |
 | Walltag `colors-walltag.css` | Libadwaita tokens; `custom_css` reloads while the app is open |
+| bb `theme.css` | `--font-sans`, `--font-mono`, `--font-serif`, `--font-terminal`, and `--radius` from the design tokens |
 
 Limusic is an [external theme-only consumer](../architecture/integration_categories.md).
 Karere’s CSS is always written the same way, but WhatsApp Web injection needs the
@@ -150,6 +151,25 @@ and sets `workbench.colorTheme` to `Wallust` in that editor's user
 `VOLUTA_VSCODE_THEME="Wallust Bordered"` for the bordered variant. Voluta does
 not install editors. `voluta doctor` lists `vscode` as an optional consumer and
 reports `incomplete` when an editor is installed without the extension.
+
+bb is an external theme-only consumer. Wallust writes
+`~/.bb/theme/voluta/theme.css` from `wallust/templates/colors-bb.css`.
+bb stores the active palette on the server, so rewriting the file is not
+enough. Run `make bb` once. It deploys the checkout, refreshes the theme, and
+runs `bb theme set voluta`. Later wallpaper changes rewrite the file and
+reapply it while `voluta` stays the active theme. Switching bb to another
+theme stops those reloads. Voluta does not install bb. Square corners, the
+shared UI font, and the mono terminal font come from the design tokens.
+The sidebar uses 90% opacity (`e6`), matching Vesktop. The main pane uses
+80% (`cc`) so the large canvas stays closer to the current Vesktop window.
+Cards, the composer, menus, and dialogs stay opaque. `--canvas`
+stays opaque because bb derives those solid surfaces from it. `make bb`
+also writes `~/.local/share/applications/bb-desktop.desktop` so the launcher
+starts `bb-desktop --transparent-window`. Restart bb after that change;
+without the flag the Linux window stays opaque. Hyprland blurs the
+translucent pixels like any other glass surface.
+Waybar maps the `bb-desktop` window class to the infinity glyph in the
+workspace window icons.
 
 Vesktop is also an external theme-only consumer. Wallust writes
 `~/.config/vesktop/themes/voluta.theme.css` from `wallust/templates/colors-vesktop.css`,

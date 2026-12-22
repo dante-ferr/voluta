@@ -79,6 +79,7 @@
             "class<(lm[ -]?studio|ollama|(com\\.jeffser\\.)?Alpaca|jan)>": "󰧑",
             "class<((com\\.microsoft\\.)?(vs)?code(-oss|-url-handler|-insiders)?|(com\\.vscodium\\.)?(vs)?codium(-url-handler)?)>": "󰨞",
             "class<(cursor(-url-handler)?)>": "󰳽",
+            "class<(bb-desktop|bb)>": "󰛤",
             "class<(antigravity|windsurf)>": "󰅩",
             "class<((dev\\.zed\\.)?zed(-preview)?)>": "󱐋",
             "class<((com\\.sublimehq\\.)?sublime[_-]text|(org\\.kde\\.)?kate|(org\\.gnome\\.)?(builder|gedit|TextEditor)|geany|(org\\.qt-project\\.)?qtcreator)>": "󰅴",

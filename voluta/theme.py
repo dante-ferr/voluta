@@ -6,12 +6,15 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
+import subprocess
 import tempfile
 
 from cli import config_home, hostname, resolve
 from design import (
     apply_kitty_fonts,
     apply_rofi_fonts,
+    bb_font_tokens,
     export_payload,
     gsimplecal_font_block,
     waybar_labels_block,
@@ -69,6 +72,49 @@ def selection_colors(palette, background):
         lightness = min(1, max(0, lightness + step))
         vivid = tuple(round(c * 255) for c in colorsys.hls_to_rgb(hue, lightness, saturation))
     return vivid, background
+
+
+def bb_theme_file():
+    return Path.home() / ".bb/theme/voluta/theme.css"
+
+
+def bb_cli():
+    found = shutil.which("bb")
+    if found:
+        return found
+    local = Path.home() / ".bb/bin/bb"
+    if local.is_file() and os.access(local, os.X_OK):
+        return str(local)
+    return None
+
+
+def stamp_bb_tokens(text, design):
+    for name, value in bb_font_tokens(design).items():
+        text = re.sub(rf"({re.escape(name)}:\s*)[^;]+;", lambda match, value=value: match[1] + value + ";", text)
+    return text
+
+
+def reapply_bb_theme():
+    """Reload the voluta theme into a running bb after Wallust rewrites the file.
+
+    bb stores custom CSS on the server, so rewriting theme.css is not enough.
+    Skip when bb is missing or another theme is active.
+    """
+    path = bb_theme_file()
+    cli = bb_cli()
+    if cli is None or not path.is_file():
+        return False
+    try:
+        shown = subprocess.run([cli, "theme", "show", "--json"], capture_output=True, text=True, timeout=8)
+        if shown.returncode != 0:
+            return False
+        active = json.loads(shown.stdout).get("themeId")
+        if active != "voluta":
+            return False
+        applied = subprocess.run([cli, "theme", "set", "voluta"], capture_output=True, text=True, timeout=8)
+        return applied.returncode == 0
+    except (OSError, subprocess.TimeoutExpired, json.JSONDecodeError, ValueError):
+        return False
 
 
 def write_changed(path, text):
@@ -171,6 +217,11 @@ def publish_design(config, cache, design, background=None, background_rgb=None, 
     for relative in ("karere/custom.css", "limusic/matugen.css"):
         edit(relative, lambda text: _ensure_gtk_design_block(text, design, web_app_font_block(design)))
 
+    # bb theme lives outside XDG_CONFIG_HOME. Wallust writes it; publish stamps tokens.
+    path = bb_theme_file()
+    if path.is_file():
+        changed = write_changed(path, stamp_bb_tokens(path.read_text(), design)) or changed
+
     # Disposable per-app copies of the CSS variables sheet.
     for relative in (
         "waybar/wallust/tokens.css",
@@ -208,6 +259,7 @@ def publish(config=None, cache=None, directory=None, host=None):
     stale = {palette.get("source_bg", palette["bg"]), palette["bg"]} - {background}
     for path in (*(config / name for name in SURFACE_FILES), cache / "wallust/colors.json"):
         edit(path, lambda text: recolor(text, stale, background))
+    edit(bb_theme_file(), lambda text: recolor(text, stale, background))
 
     def shell_colors(text):
         if "source_bg" not in palette:
@@ -226,6 +278,12 @@ def publish(config=None, cache=None, directory=None, host=None):
     edit(config / "hypr/wallust/colors-gtk.css", lambda text: selection(text, "@define-color imperium_selection", " "))
     edit(config / "vesktop/themes/voluta.theme.css", lambda text: selection(text, "--voluta-selection", r":\s*"))
 
+    def bb_selection(text):
+        text = re.sub(r"(--primary:\s*)[^;]+;", lambda match: match[1] + highlight + ";", text)
+        return re.sub(r"(--primary-foreground:\s*)[^;]+;", lambda match: match[1] + highlight_text + ";", text)
+
+    edit(bb_theme_file(), bb_selection)
+
     source_hex = "#" + "".join(f"{c:02x}" for c in palette.get("source_bg", palette["bg"]))
     changed = publish_design(
         config,
@@ -235,6 +293,7 @@ def publish(config=None, cache=None, directory=None, host=None):
         background_rgb=background,
         source_background=source_hex,
     ) or changed
+    reapply_bb_theme()
     from surfaces import publish as publish_surfaces
     publish_surfaces(config=config, directory=settings_dir, host=host)
     return changed

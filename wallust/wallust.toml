@@ -99,6 +99,11 @@ gtk3_user.target = '~/.config/gtk-3.0/gtk.css'
 walltag.template = 'colors-walltag.css'
 walltag.target = '~/.config/walltag/wallust/colors-walltag.css'
 
+# bb reads custom themes from ~/.bb/theme. Wallpaper refresh rewrites this file
+# and re-applies it while the voluta theme is active.
+bb.template = 'colors-bb.css'
+bb.target = '~/.bb/theme/voluta/theme.css'
+
 #macchina.template = 'colors-macchina.toml'
 #macchina.target = '~/.config/macchina/themes/wallust.toml'
 

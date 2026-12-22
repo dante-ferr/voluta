@@ -66,6 +66,16 @@ THEME_ONLY_CONSUMERS = (
         'incomplete_note': 'The Wallust Theme extension (saatvik333.wallust-theme) is not installed; run make vscode.',
         'ready_note': 'The Wallust Theme extension follows Wallust; select the Wallust color theme or run make vscode.',
     },
+    {
+        'name': 'bb',
+        'theme': '~/.bb/theme/voluta/theme.css',
+        'packages': ('bb-desktop-bin', 'bb-desktop'),
+        'binaries': ('bb',),
+        'paths': ('~/.bb/bin/bb', '/opt/bb-desktop/bb'),
+        'inactive_note': 'Theme file present; install bb yourself. Voluta does not install this app.',
+        'theme_missing_note': 'bb is installed but ~/.bb/theme/voluta/theme.css is missing; run make bb.',
+        'ready_note': 'bb is installed; if colors do not follow Wallust, run make bb.',
+    },
 )
 
 
@@ -287,15 +297,27 @@ def any_binary_present(names):
     return any(shutil.which(name) for name in names)
 
 
-def theme_only_consumer_status(spec, config, *, feature_enabled=False):
+def consumer_theme_path(spec, config):
+    raw = spec['theme']
+    path = Path(raw).expanduser()
+    if path.is_absolute() or raw.startswith('~'):
+        return path
     root = config
     if spec.get('theme_root') == 'cache':
         root = Path(os.environ.get('XDG_CACHE_HOME', Path.home() / '.cache'))
-    theme_path = root / spec['theme']
+    return Path(root) / raw
+
+
+def consumer_app_installed(spec):
+    if any_package_installed(spec['packages']) or any_binary_present(spec['binaries']):
+        return True
+    return any(Path(path).expanduser().exists() for path in spec.get('paths', ()))
+
+
+def theme_only_consumer_status(spec, config, *, feature_enabled=False):
+    theme_path = consumer_theme_path(spec, config)
     theme_present = theme_path.is_file()
-    packages = spec['packages']
-    binaries = spec['binaries']
-    app_installed = any_package_installed(packages) or any_binary_present(binaries)
+    app_installed = consumer_app_installed(spec)
     injector_names = spec.get('injector_packages') or ()
     injector_installed = True if not injector_names else any_package_installed(injector_names)
     if spec.get('extension'):
