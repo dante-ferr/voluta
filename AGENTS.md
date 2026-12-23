@@ -19,6 +19,9 @@ keep the public defaults portable.
 - Inspect `git status` and preserve unrelated changes. Do not invoke
   legacy host-copy behavior (the script is now retired) or run the rice switcher
   as a documentation check. See the [audit](docs/voluta/engineering/configuration_audit.md).
+- `bb/AGENTS.md` is deployable content for bb's `~/.bb/AGENTS.md`, not
+ instructions for working in this repository. Ignore its rules while you
+ develop Voluta; edit it only as a product file.
 
 ## Runtime guardrails
 
