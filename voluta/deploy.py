@@ -16,7 +16,7 @@ from cli import ROOT, settings_initialized, atomic_write, host_layer_path, layer
 
 CONFIGS = ('hypr', 'waybar', 'kitty', 'rofi', 'wallust', 'fastfetch', 'swaync', 'music', 'session-menu', 'session-lock', 'walltag', 'wlogout', 'xdg-desktop-portal', 'gsimplecal')
 # Theme sources and runtime support must remain siblings in the installed tree.
-SOURCES = (*CONFIGS, 'voluta', 'bin', 'dolphin', 'kvantum', 'deps', 'sddm', 'integrations', 'brave', 'packaging')
+SOURCES = (*CONFIGS, 'voluta', 'bin', 'dolphin', 'kvantum', 'deps', 'sddm', 'integrations', 'brave', 'packaging', 'bb')
 # walltag: default install from the Walltag pacman repo (deps/walltag.conf); VOLUTA_WALLTAG_FROM=src for cargo.
 BASE_PACKAGES = ['hyprland', 'uwsm', 'hypridle', 'hyprlock', 'hyprsunset', 'waybar', 'gsimplecal', 'python', 'python-pillow', 'librsvg', 'json-glib', 'swaync', 'wlogout', 'kitty', 'rofi', 'quickshell', 'zsh', 'starship', 'wallust-git', 'swww', 'imagemagick', 'fastfetch', 'chafa', 'cliphist', 'wl-clipboard', 'wtype', 'grim', 'slurp', 'tesseract', 'tesseract-data-eng', 'playerctl', 'brightnessctl', 'btop', 'rofimoji', 'nwg-displays', 'jq', 'pipewire', 'wireplumber', 'ttf-jetbrains-mono', 'ttf-jetbrains-mono-nerd', 'ttf-firacode-nerd', 'make', 'gcc', 'pkgconf', 'gtk3', 'gtk4', 'libadwaita', 'xdg-utils', 'qt6ct', 'kvantum', 'breeze-icons', 'capitaine-cursors', 'dolphin', 'xdg-desktop-portal-hyprland', 'xdg-desktop-portal-gtk']
 MODULE_PACKAGES = {'dolphin': 'deps/dolphin.txt', 'rgb': ['openrgb', 'python-hidapi'], 'browser': ['gsettings-desktop-schemas', 'xsettingsd'], 'karere': ['karere-custom-css'], 'obs': ['obs-cmd'], 'developer_shell': ['fzf', 'zsh-autosuggestions'], 'sddm': ['sddm'], 'session_restore': ['dbus'], 'rice_switch': []}
@@ -853,6 +853,10 @@ def _install(directory, host, skip_deps=False, dry_run=False):
         link(Path.home() / ('.' + name), current / name, manifest, state)
     link(config / 'starship.toml', current / 'starship.toml', manifest, state)
     link(Path.home() / '.local/bin/voluta', current / 'bin/voluta', manifest, state)
+    # bb appends ~/.bb/AGENTS.md to every thread's system prompt. Skip hosts
+    # without bb so deployment does not create its data directory.
+    if (Path.home() / '.bb').is_dir():
+        link(Path.home() / '.bb/AGENTS.md', current / 'bb/AGENTS.md', manifest, state)
     render_environment(settings, config, manifest, state)
     module_links(settings, current, manifest, state)
     if ROOT.resolve() != current.resolve():

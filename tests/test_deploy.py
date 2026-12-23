@@ -186,6 +186,21 @@ class DeploymentTests(unittest.TestCase):
         self.assertTrue(target.is_file())
         self.assertGreater(target.stat().st_size, 0)
 
+    def test_bb_agent_instructions_link_only_when_bb_exists(self):
+        self.run_cli('init')
+        instructions = self.home / '.bb/AGENTS.md'
+        self.run_cli('install', '--skip-deps')
+        self.assertFalse((self.home / '.bb').exists())
+        instructions.parent.mkdir()
+        instructions.write_text('existing bb instructions\n')
+        self.run_cli('update', '--skip-deps')
+        self.assertTrue(instructions.is_symlink())
+        self.assertEqual(instructions.resolve(), self.home / '.local/share/voluta/current/bb/AGENTS.md')
+        self.assertIn('$$', instructions.read_text())
+        self.run_cli('uninstall')
+        self.assertFalse(instructions.is_symlink())
+        self.assertEqual(instructions.read_text(), 'existing bb instructions\n')
+
     def test_unchanged_palette_inputs_skip_theme_republish(self):
         self.run_cli('init')
         self.run_cli('install', '--skip-deps')

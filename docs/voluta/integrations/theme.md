@@ -202,6 +202,13 @@ translucent pixels like any other glass surface.
 Waybar maps the `bb-desktop` window class to the infinity glyph in the
 workspace window icons.
 
+bb appends `~/.bb/AGENTS.md` to the system prompt of every bb thread, for
+all providers. When `~/.bb` exists, `voluta install` and `voluta update` link
+that file to the deployed `bb/AGENTS.md`, backing up any earlier file, and
+`voluta uninstall` restores it. The file tells agents that bb chat renders
+math only with dollar delimiters (`$$…$$`); bb shows `\(…\)` and `\[…\]`
+as plain text. New threads read it when their provider session starts.
+
 Vesktop is also an external theme-only consumer. Wallust writes
 `~/.config/vesktop/themes/voluta.theme.css` from `wallust/templates/colors-vesktop.css`,
 and Vencord reloads it on every change. Wallust renders from the deployed tree,
