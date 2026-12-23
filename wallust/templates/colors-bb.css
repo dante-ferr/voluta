@@ -19,8 +19,11 @@
  * it. Cards, the composer, menus, and dialogs stay opaque so text stays
  * readable. Secondary text follows Vesktop: muted 92% ink, faint 78% ink.
  * The sticky composer footer is transparent over the timeline. A mask on
- * the message column fades that chat text itself before it meets the
- * status row. The mask follows the viewport while the column scrolls.
+ * the message column fades that chat text itself as it reaches the prompt
+ * and continues under it toward the status row. The mask follows the
+ * viewport while the column scrolls. bb sets data-scroll-attached only
+ * while the timeline is at the bottom, so the mask uses the column
+ * immediately before the footer.
  * The desktop window itself must start with `--transparent-window` or the
  * compositor never sees these alpha values.
  *
@@ -169,24 +172,27 @@
        A mask on the viewport would also fade that footer, so the mask lives
        on the message column. The column is taller than the viewport, so the
        mask is sized to the viewport and follows the scroll offset. Chat text
-       stays solid above the fade and becomes transparent toward the status
-       row. The footer itself stays unmasked. */
+       stays solid until it nears the prompt, then fades through the footer.
+       The footer itself stays unmasked. */
     [data-page-scroll-viewport] {
         container-type: size;
     }
 
-    [data-scroll-attached] {
+    /* bb adds data-scroll-attached only while the thread is pinned to the
+       bottom. The message column is the sibling before the footer at every
+       scroll position. */
+    [data-page-scroll-viewport] :has(+ [data-scroll-footer]) {
         -webkit-mask-image: linear-gradient(
             to bottom,
             black 0,
-            black 48%,
-            transparent calc(100% - 3.5rem)
+            black calc(100% - 16.5rem),
+            transparent calc(100% - 3.25rem)
         );
         mask-image: linear-gradient(
             to bottom,
             black 0,
-            black 48%,
-            transparent calc(100% - 3.5rem)
+            black calc(100% - 16.5rem),
+            transparent calc(100% - 3.25rem)
         );
         -webkit-mask-size: 100% 100cqh;
         mask-size: 100% 100cqh;
@@ -209,7 +215,7 @@
     }
 
     @supports not (animation-timeline: scroll()) {
-        [data-scroll-attached] {
+        [data-page-scroll-viewport] :has(+ [data-scroll-footer]) {
             -webkit-mask-image: none;
             mask-image: none;
             animation: none;

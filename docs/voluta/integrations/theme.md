@@ -186,9 +186,12 @@ drawer fixed under the chat pane and keeps it mounted while closed. The theme
 hides the closed drawer after its slide-back so it does not show through the
 glass. Secondary text uses the Vesktop
 mixes: muted 92% ink and faint 78% ink. A viewport-sized mask on the
-message column fades chat text through the lower half of the timeline, so
-the lines above the composer become gradually more transparent. The
-composer and status row stay unmasked.
+message column keeps chat text solid until it nears the prompt, then fades
+that text as it passes under the composer toward the status row. The mask
+stays on that column at every scroll position. bb marks the column with
+`data-scroll-attached` only while the timeline is at the bottom, so the
+theme selects the column beside the footer. The composer and status row
+stay unmasked.
 Cards, the composer, menus, and
 dialogs stay opaque. `--canvas`
 stays opaque because bb derives those solid surfaces from it. `make bb`

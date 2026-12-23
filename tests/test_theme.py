@@ -171,9 +171,10 @@ class ThemeTests(unittest.TestCase):
             ':not([data-vaul-animate="false"])',
             text,
         )
-        self.assertIn("[data-scroll-attached]", text)
-        self.assertIn("black 48%", text)
-        self.assertIn("transparent calc(100% - 3.5rem)", text)
+        self.assertIn("[data-page-scroll-viewport] :has(+ [data-scroll-footer])", text)
+        self.assertNotIn("[data-scroll-attached]", text)
+        self.assertIn("black calc(100% - 16.5rem)", text)
+        self.assertIn("transparent calc(100% - 3.25rem)", text)
         self.assertIn("animation-timeline: scroll(nearest block);", text)
         self.assertIn("mask-position: 0 1000000px;", text)
         self.assertIn("main[class~=\"bg-background\"] form[class~=\"bg-background\"]", text)
