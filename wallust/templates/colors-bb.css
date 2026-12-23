@@ -13,128 +13,221 @@
  * Window layers follow Vesktop: the sidebar uses 90% opacity (`e6`). The
  * main pane uses 80% (`cc`) so the large canvas stays closer to the current
  * Vesktop window. Nested layers stay clear so those sheets do not stack.
+ * `--sidebar` uses the same glass. Sticky label shields stay clear so they
+ * do not paint opaque bands on that sheet.
  * `--canvas` stays opaque because bb derives cards, menus, and hairlines from
  * it. Cards, the composer, menus, and dialogs stay opaque so text stays
- * readable. The desktop window itself must start with `--transparent-window`
- * or the compositor never sees these alpha values.
+ * readable. Secondary text follows Vesktop: muted 92% ink, faint 78% ink.
+ * The sticky composer footer is transparent over the timeline. A mask on
+ * the message column fades that chat text itself before it meets the
+ * status row. The mask follows the viewport while the column scrolls.
+ * The desktop window itself must start with `--transparent-window` or the
+ * compositor never sees these alpha values.
+ *
+ * bb stores the active theme server-side and applies it to every client.
+ * All rules sit inside `@media (pointer: fine)` so touch-only clients,
+ * such as the phone app, keep bb's default look.
  */
 
 {% set accent = color12 | lighten(0.35) if style == "dark" else color4 | lighten(0.30) %}
 {% set ink = foreground | lighten(0.30) %}
 
-:root,
-.light,
-.dark {
-    --canvas: {{background}};
-    --ink: {{ink}};
-    --primary: {{accent}};
-    --primary-foreground: {{background}};
-    --muted-foreground: color-mix(in oklch, var(--ink) 70%, var(--canvas));
-    --subtle-foreground: color-mix(in oklch, var(--ink) 58%, var(--canvas));
-    --readback-foreground: color-mix(in oklch, var(--ink) 64%, var(--canvas));
+@media (pointer: fine) {
+    :root,
+    .light,
+    .dark {
+        --canvas: {{background}};
+        --ink: {{ink}};
+        --primary: {{accent}};
+        --primary-foreground: {{background}};
+        --muted-foreground: color-mix(in oklab, var(--ink) 92%, var(--canvas));
+        --subtle-foreground: color-mix(in oklab, var(--ink) 78%, var(--canvas));
+        --readback-foreground: color-mix(in oklab, var(--ink) 85%, var(--canvas));
 
-    --destructive: {{color1}};
-    --destructive-foreground: {{background}};
-    --destructive-text: {{color9 | lighten(0.25)}};
-    --warning: {{color3}};
-    --warning-text: {{color11 | lighten(0.20)}};
-    --attention: {{color3 | lighten(0.15)}};
-    --success: {{color2 | lighten(0.15)}};
-    --diff-added: {{color2 | lighten(0.15)}};
-    --diff-removed: {{color1 | lighten(0.15)}};
-    --pr-merged: {{color5 | lighten(0.20)}};
-    --file-accent: {{accent}};
+        --destructive: {{color1}};
+        --destructive-foreground: {{background}};
+        --destructive-text: {{color9 | lighten(0.25)}};
+        --warning: {{color3}};
+        --warning-text: {{color11 | lighten(0.20)}};
+        --attention: {{color3 | lighten(0.15)}};
+        --success: {{color2 | lighten(0.15)}};
+        --diff-added: {{color2 | lighten(0.15)}};
+        --diff-removed: {{color1 | lighten(0.15)}};
+        --pr-merged: {{color5 | lighten(0.20)}};
+        --file-accent: {{accent}};
 
-    --ansi-0: {{color0}};
-    --ansi-1: {{color1}};
-    --ansi-2: {{color2}};
-    --ansi-3: {{color3}};
-    --ansi-4: {{color4}};
-    --ansi-5: {{color5}};
-    --ansi-6: {{color6}};
-    --ansi-7: {{color7}};
-    --ansi-8: {{color8}};
-    --ansi-9: {{color9}};
-    --ansi-10: {{color10}};
-    --ansi-11: {{color11}};
-    --ansi-12: {{color12}};
-    --ansi-13: {{color13}};
-    --ansi-14: {{color14}};
-    --ansi-15: {{color15}};
-    --ansi-bg-fg-0: {{ink}};
-    --ansi-bg-fg-1: {{ink}};
-    --ansi-bg-fg-2: {{ink}};
-    --ansi-bg-fg-3: {{ink}};
-    --ansi-bg-fg-4: {{ink}};
-    --ansi-bg-fg-5: {{ink}};
-    --ansi-bg-fg-6: {{ink}};
-    --ansi-bg-fg-7: {{background}};
-    --ansi-bg-fg-8: {{ink}};
-    --ansi-bg-fg-9: {{background}};
-    --ansi-bg-fg-10: {{background}};
-    --ansi-bg-fg-11: {{background}};
-    --ansi-bg-fg-12: {{background}};
-    --ansi-bg-fg-13: {{background}};
-    --ansi-bg-fg-14: {{background}};
-    --ansi-bg-fg-15: {{background}};
+        --ansi-0: {{color0}};
+        --ansi-1: {{color1}};
+        --ansi-2: {{color2}};
+        --ansi-3: {{color3}};
+        --ansi-4: {{color4}};
+        --ansi-5: {{color5}};
+        --ansi-6: {{color6}};
+        --ansi-7: {{color7}};
+        --ansi-8: {{color8}};
+        --ansi-9: {{color9}};
+        --ansi-10: {{color10}};
+        --ansi-11: {{color11}};
+        --ansi-12: {{color12}};
+        --ansi-13: {{color13}};
+        --ansi-14: {{color14}};
+        --ansi-15: {{color15}};
+        --ansi-bg-fg-0: {{ink}};
+        --ansi-bg-fg-1: {{ink}};
+        --ansi-bg-fg-2: {{ink}};
+        --ansi-bg-fg-3: {{ink}};
+        --ansi-bg-fg-4: {{ink}};
+        --ansi-bg-fg-5: {{ink}};
+        --ansi-bg-fg-6: {{ink}};
+        --ansi-bg-fg-7: {{background}};
+        --ansi-bg-fg-8: {{ink}};
+        --ansi-bg-fg-9: {{background}};
+        --ansi-bg-fg-10: {{background}};
+        --ansi-bg-fg-11: {{background}};
+        --ansi-bg-fg-12: {{background}};
+        --ansi-bg-fg-13: {{background}};
+        --ansi-bg-fg-14: {{background}};
+        --ansi-bg-fg-15: {{background}};
 
-    --radius: 0px;
-    --font-sans: "Oxanium", sans-serif;
-    --font-mono: "Monaspace Argon", monospace;
-    --font-serif: "Cinzel", serif;
-    --font-terminal: "Monaspace Argon", monospace;
+        --radius: 0px;
+        --font-sans: "Oxanium", sans-serif;
+        --font-mono: "Monaspace Argon", monospace;
+        --font-serif: "Cinzel", serif;
+        --font-terminal: "Monaspace Argon", monospace;
 
-    --voluta-glass: {{background}}cc;
-    --voluta-glass-side: {{background}}e6;
-}
+        --voluta-glass: {{background}}cc;
+        --voluta-glass-side: {{background}}e6;
+        --sidebar: var(--voluta-glass-side);
+    }
 
-html.bb-app-shell-root,
-body.bb-app-shell,
-body.bb-app-shell #root {
-    background-color: transparent;
-}
+    html.bb-app-shell-root,
+    body.bb-app-shell,
+    body.bb-app-shell #root {
+        background-color: transparent;
+    }
 
-[class~="bg-sidebar"] {
-    background-color: var(--voluta-glass-side);
-}
+    [class~="bg-sidebar"] {
+        background-color: var(--voluta-glass-side);
+    }
 
-[class~="bg-sidebar"] [class~="bg-sidebar"] {
-    background-color: transparent;
-}
+    [class~="bg-sidebar"] [class~="bg-sidebar"] {
+        background-color: transparent;
+    }
 
-[class~="bg-background"] {
-    background-color: var(--voluta-glass);
-}
+    /* Sticky project labels paint 8px/4px shields with opaque --sidebar. Clear
+       those shields so the pane stays one glass sheet. */
+    [data-sidebar-sticky-stack]::before,
+    [data-sidebar-sticky-stack] [data-sidebar-sticky-tier]::before,
+    [data-sidebar-sticky-stack] [data-sidebar-sticky-tier]::after {
+        background-color: transparent;
+    }
 
-[class~="bg-background"] [class~="bg-background"] {
-    background-color: transparent;
-}
+    [data-sidebar="panel"] {
+        background-image: none;
+    }
 
-/* The framed desktop card paints a second pane sheet on ::before. Clear it so
-   the main pane is the only glass layer, matching the browser stack. */
-[class*="before:bg-background"]::before {
-    background-color: transparent;
-}
+    /* Narrow windows turn the sidebar into a drawer fixed under the chat
+       pane, and bb keeps it mounted while closed. The glass pane would show
+       it through the chat, so hide it after the 220ms slide-back. Swipes
+       set data-vaul-animate="false" and keep it visible while dragging. */
+    [data-sidebar="panel"][data-vaul-drawer-direction][data-state="closed"]:not([data-vaul-animate="false"]) {
+        visibility: hidden;
+        transition: visibility 0s linear 220ms;
+    }
 
-header[class*="bg-surface-scrim"] {
-    background-color: transparent;
-}
+    /* bb fades empty-state and icon labels below the faint tier. Keep them on
+       the Vesktop faint mix so the sidebar stays readable. */
+    [class~="text-subtle-foreground/60"],
+    [class~="text-subtle-foreground/50"],
+    [class~="text-sidebar-foreground/75"] {
+        color: var(--subtle-foreground);
+    }
 
-[data-overflow-fade] {
-    background-image: none;
-}
+    [class~="bg-background"] {
+        background-color: var(--voluta-glass);
+    }
 
-.bg-card,
-[class~="bg-popover"],
-[class~="bg-surface-raised-solid"],
-[role="dialog"],
-[data-vaul-drawer] {
-    background-color: var(--canvas);
-}
+    [class~="bg-background"] [class~="bg-background"] {
+        background-color: transparent;
+    }
 
-/* Nested `bg-background` clears the composer unless this rule wins on
-   specificity. Vesktop keeps the message field opaque. */
-main[class~="bg-background"] form[class~="bg-background"],
-[class~="bg-background"] form[class~="bg-background"] {
-    background-color: var(--canvas);
+    /* The framed desktop card paints a second pane sheet on ::before. Clear it so
+       the main pane is the only glass layer, matching the browser stack. */
+    [class*="before:bg-background"]::before {
+        background-color: transparent;
+    }
+
+    header[class*="bg-surface-scrim"] {
+        background-color: transparent;
+    }
+
+    [data-overflow-fade] {
+        background-image: none;
+    }
+
+    /* The composer and status row sit in a sticky footer over the timeline.
+       A mask on the viewport would also fade that footer, so the mask lives
+       on the message column. The column is taller than the viewport, so the
+       mask is sized to the viewport and follows the scroll offset. Chat text
+       stays solid above the fade and becomes transparent toward the status
+       row. The footer itself stays unmasked. */
+    [data-page-scroll-viewport] {
+        container-type: size;
+    }
+
+    [data-scroll-attached] {
+        -webkit-mask-image: linear-gradient(
+            to bottom,
+            black 0,
+            black 48%,
+            transparent calc(100% - 3.5rem)
+        );
+        mask-image: linear-gradient(
+            to bottom,
+            black 0,
+            black 48%,
+            transparent calc(100% - 3.5rem)
+        );
+        -webkit-mask-size: 100% 100cqh;
+        mask-size: 100% 100cqh;
+        -webkit-mask-repeat: no-repeat;
+        mask-repeat: no-repeat;
+        animation: voluta-chat-text-fade linear both;
+        animation-timeline: scroll(nearest block);
+        animation-range: 0px 1000000px;
+    }
+
+    @keyframes voluta-chat-text-fade {
+        from {
+            -webkit-mask-position: 0 0px;
+            mask-position: 0 0px;
+        }
+        to {
+            -webkit-mask-position: 0 1000000px;
+            mask-position: 0 1000000px;
+        }
+    }
+
+    @supports not (animation-timeline: scroll()) {
+        [data-scroll-attached] {
+            -webkit-mask-image: none;
+            mask-image: none;
+            animation: none;
+        }
+    }
+
+    .bg-card,
+    [class~="bg-popover"],
+    [class~="bg-surface-raised-solid"],
+    [role="dialog"],
+    [data-vaul-drawer] {
+        background-color: var(--canvas);
+    }
+
+    /* Nested `bg-background` clears the composer unless this rule wins on
+       specificity. Vesktop keeps the message field opaque. */
+    main[class~="bg-background"] form[class~="bg-background"],
+    [class~="bg-background"] form[class~="bg-background"] {
+        background-color: var(--canvas);
+    }
 }

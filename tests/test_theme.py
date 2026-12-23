@@ -162,6 +162,20 @@ class ThemeTests(unittest.TestCase):
         self.assertIn("--radius: 0px;", text)
         self.assertIn("--voluta-glass: {{background}}cc;", text)
         self.assertIn("--voluta-glass-side: {{background}}e6;", text)
+        self.assertIn("--sidebar: var(--voluta-glass-side);", text)
+        self.assertIn("--muted-foreground: color-mix(in oklab, var(--ink) 92%, var(--canvas));", text)
+        self.assertIn("--subtle-foreground: color-mix(in oklab, var(--ink) 78%, var(--canvas));", text)
+        self.assertIn("[data-sidebar-sticky-stack] [data-sidebar-sticky-tier]::before", text)
+        self.assertIn(
+            '[data-sidebar="panel"][data-vaul-drawer-direction][data-state="closed"]'
+            ':not([data-vaul-animate="false"])',
+            text,
+        )
+        self.assertIn("[data-scroll-attached]", text)
+        self.assertIn("black 48%", text)
+        self.assertIn("transparent calc(100% - 3.5rem)", text)
+        self.assertIn("animation-timeline: scroll(nearest block);", text)
+        self.assertIn("mask-position: 0 1000000px;", text)
         self.assertIn("main[class~=\"bg-background\"] form[class~=\"bg-background\"]", text)
         self.assertIn("background-color: transparent;", text)
         self.assertIsNone(re.search(r"#[0-9a-fA-F]{3,8}\b", text), "no fixed colors")

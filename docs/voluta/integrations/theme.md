@@ -173,11 +173,24 @@ bb stores the active palette on the server, so rewriting the file is not
 enough. Run `make bb` once. It deploys the checkout, refreshes the theme, and
 runs `bb theme set voluta`. Later wallpaper changes rewrite the file and
 reapply it while `voluta` stays the active theme. Switching bb to another
-theme stops those reloads. Voluta does not install bb. Square corners, the
+theme stops those reloads. Voluta does not install bb. Because every client
+gets the same theme, all rules sit inside `@media (pointer: fine)`. Clients
+whose primary pointer is a mouse or trackpad show Voluta; touch-only clients,
+such as the phone app, keep bb's default look. Square corners, the
 shared UI font, and the mono terminal font come from the design tokens.
 The sidebar uses 90% opacity (`e6`), matching Vesktop. The main pane uses
 80% (`cc`) so the large canvas stays closer to the current Vesktop window.
-Cards, the composer, menus, and dialogs stay opaque. `--canvas`
+`--sidebar` uses that same glass. Sticky label shields stay clear so they
+do not paint opaque bands. In narrow windows, bb turns the sidebar into a
+drawer fixed under the chat pane and keeps it mounted while closed. The theme
+hides the closed drawer after its slide-back so it does not show through the
+glass. Secondary text uses the Vesktop
+mixes: muted 92% ink and faint 78% ink. A viewport-sized mask on the
+message column fades chat text through the lower half of the timeline, so
+the lines above the composer become gradually more transparent. The
+composer and status row stay unmasked.
+Cards, the composer, menus, and
+dialogs stay opaque. `--canvas`
 stays opaque because bb derives those solid surfaces from it. `make bb`
 also writes `~/.local/share/applications/bb-desktop.desktop` so the launcher
 starts `bb-desktop --transparent-window`. Restart bb after that change;
