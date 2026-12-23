@@ -123,6 +123,57 @@ class SessionTests(unittest.TestCase):
         self.assertEqual(calls[1].args, ("workspace.move", {"workspace": "7", "monitor": "DP-1"}))
         self.assertIn(unittest.mock.call("window.resize", {"window": "address:0xaa", "x": 800, "y": 600, "relative": False}), calls)
 
+    def test_split_tree_recovers_dwindle_layout(self):
+        tiles = [(632, 432, 1268, 628, "c"), (20, 20, 600, 1040, "a"), (632, 20, 1268, 400, "b")]
+        tree = sm.split_tree(tiles)
+        self.assertEqual((tree["axis"], tree["first"], tree["second"]["axis"]), (0, "a", 1))
+        self.assertEqual(sm.leaves(tree), ["a", "b", "c"])
+        self.assertAlmostEqual(tree["ratio"], 0.645, places=2)
+        self.assertIsNone(sm.split_tree([(0, 0, 100, 100, "a"), (50, 50, 100, 100, "b")]))
+
+    def test_arrange_tiles_preselects_then_inserts(self):
+        tree = {"axis": 0, "ratio": 0.6, "first": "0xa", "second": "0xb"}
+        with patch.object(sm, "dispatch") as dispatch:
+            sm.arrange_tiles("10", tree)
+        calls = [c.args for c in dispatch.call_args_list]
+        self.assertEqual(calls[2:], [
+            ("window.move", {"window": "address:0xa", "workspace": "10", "follow": False}),
+            ("focus", {"window": "address:0xa"}),
+            ("layout", "preselect r"),
+            ("window.move", {"window": "address:0xb", "workspace": "10", "follow": False}),
+            ("focus", {"window": "address:0xb"}),
+            ("layout", "splitratio -0.400"),
+        ])
+
+    def test_arrange_failure_returns_held_windows(self):
+        tree = {"axis": 1, "ratio": 1.0, "first": "0xa", "second": "0xb"}
+        moved = []
+        def dispatch(method, options):
+            if method == "layout":
+                raise RuntimeError("no layout")
+            if method == "window.move":
+                moved.append((options["window"], options["workspace"]))
+        with patch.object(sm, "dispatch", side_effect=dispatch), self.assertRaises(RuntimeError):
+            sm.arrange_tiles("3", tree)
+        self.assertEqual(moved[-1], ("address:0xb", "3"))
+
+    def test_fullscreen_window_keeps_previous_tile(self):
+        self.snapshot([dict(window(), tile=[20, 20, 600, 1040])])
+        client = dict(window(), fullscreen=1, at=[20, 20], size=[1880, 1040])
+        with patch.object(sm, "get_hyprctl_json", side_effect=lambda cmd: [client] if cmd == "clients" else []), patch.object(sm, "resolve_command", return_value=("kitty", "/tmp")):
+            sm.save_session()
+        self.assertEqual(json.loads(sm.SESSION_FILE.read_text())["windows"][0]["tile"], [20, 20, 600, 1040])
+
+    def test_editors_use_native_restore_once(self):
+        self.assertEqual(sm.resolve_command({"class": "com.microsoft.VSCode", "pid": 1})[0], "code")
+        saved = [window("0x1", "a - proj", "com.microsoft.VSCode", 2), window("0x2", "b - other", "com.microsoft.VSCode", 3)]
+        for w in saved:
+            w["command"] = "code --new-window /home/me/proj"
+        self.snapshot(saved)
+        with patch.object(sm, "get_hyprctl_json", return_value=[]), patch.object(sm, "launch") as launch, patch.object(sm.time, "sleep"), patch.object(sm.time, "monotonic", side_effect=range(100)):
+            sm.restore_session()
+        launch.assert_called_once_with("code", "2")
+
     def test_terminal_cwd_shell_quoting(self):
         cwd = "/tmp/it's a $(touch nope) project"
         with patch.object(sm, "get_terminal_cwd", return_value=cwd):

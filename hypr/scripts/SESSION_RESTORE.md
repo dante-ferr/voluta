@@ -16,7 +16,16 @@ geometry, fullscreen state, launch command, and terminal working directory.
 Windows are matched by class and title after apps reopen, then moved individually.
 Browser launches retain profile arguments and Chromium browsers request their
 native session restoration. Enable previous-session restoration in Firefox-based
-browsers to recover their tabs and multiple windows.
+browsers to recover their tabs and multiple windows. VS Code and Cursor launch
+once without arguments, so their `window.restoreWindows` setting (default `all`)
+reopens the previous folders and tabs.
+
+Apps finish launching in an unpredictable order, so the dwindle tiling tree is
+rebuilt after the windows appear. The manager derives the split tree from each
+workspace's saved tile rectangles, parks the tiles on `special:voluta-restore`,
+and reinserts them with `preselect` and a relative `splitratio`. That restores
+the tile order, split direction, and proportions. A maximized or fullscreen
+window keeps the tile rectangle recorded before it was enlarged.
 
 Autosave follows window events and also runs every 30 seconds for geometry and
 terminal-directory changes. The power menu saves a protected shutdown snapshot
@@ -36,9 +45,9 @@ for troubleshooting an app that fails to reopen. Logs are appended to
 The manager recreates windows rather than preserving running processes. App-native
 restoration supplies tabs/documents; terminals reopen their directory, not their
 previous processes. Identical windows whose titles change may be matched in a
-different order. Workspace placement and floating geometry are restored; exact
-tiled split trees are not recorded. Forced power loss can only recover the last
-autosave.
+different order. A workspace keeps launch order when its tiles do not form a
+split tree, for example with grouped windows, or when a fullscreen window has
+no earlier tiled snapshot. Forced power loss can only recover the last autosave.
 
 Regression checks:
 

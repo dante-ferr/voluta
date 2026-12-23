@@ -175,6 +175,17 @@ def dolphin_launch(argument=""):
     return binary
 
 
+def editor_binary(cls):
+    cls = cls.lower()
+    if "cursor" in cls:
+        return "cursor"
+    if cls in ("code", "code-oss", "vscodium"):
+        return cls
+    if cls == "com.microsoft.vscode":
+        return "code"
+    return None
+
+
 def resolve_command(client):
     """Determine the accurate launch command and working directory for a window."""
     cls = (client.get("class") or client.get("initialClass") or "").lower()
@@ -198,25 +209,11 @@ def resolve_command(client):
         cwd = get_terminal_cwd(pid) if pid else home
         return f"ghostty --working-directory={shlex.quote(cwd)}", cwd
 
-    # 2. Editors & IDEs
-    if "cursor" in cls:
-        try:
-            cwd = os.readlink(f"/proc/{pid}/cwd")
-            if os.path.isdir(cwd) and cwd != home:
-                return f"cursor --new-window {shlex.quote(cwd)}", cwd
-        except Exception:
-            pass
-        return "cursor --new-window", home
-
-    if cls in ("code", "code-oss", "vscodium", "com.microsoft.vscode"):
-        cls = "code" if cls == "com.microsoft.vscode" else cls
-        try:
-            cwd = os.readlink(f"/proc/{pid}/cwd")
-            if os.path.isdir(cwd) and cwd != home:
-                return f"{cls} --new-window {shlex.quote(cwd)}", cwd
-        except Exception:
-            pass
-        return f"{cls} --new-window", home
+    # 2. Editors & IDEs reopen their own folders and tabs; --new-window or a
+    # path argument would replace that with a start screen or a single folder.
+    binary = editor_binary(cls)
+    if binary:
+        return binary, home
 
     if "obsidian" in cls:
         return "obsidian", home
@@ -311,6 +308,10 @@ def _save_session(verbose=False):
     if clients is None:
         return False
     monitors = {m["id"]: m["name"] for m in (get_hyprctl_json("monitors") or [])}
+    try:
+        previous = {w.get("address"): w for w in json.loads(SESSION_FILE.read_text()).get("windows", [])}
+    except (OSError, ValueError, AttributeError):
+        previous = {}
 
     saved_windows = []
     seen_addresses = set()
@@ -353,6 +354,14 @@ def _save_session(verbose=False):
             "cwd": cwd,
             "command": cmd,
         }
+        if not win_entry["floating"]:
+            # Fullscreen geometry hides the tile, so keep the last tiled one.
+            if win_entry["fullscreen"]:
+                tile = previous.get(addr, {}).get("tile")
+            else:
+                tile = [*win_entry["at"], *win_entry["size"]]
+            if tile:
+                win_entry["tile"] = tile
         saved_windows.append(win_entry)
 
     data = {
@@ -429,10 +438,136 @@ def place_window(win, client, monitors):
         width, height = win.get("size", [800, 600])
         dispatch("window.resize", {"window": selector, "x": width, "y": height, "relative": False})
         dispatch("window.move", {"window": selector, "x": x, "y": y, "relative": False})
+
+
+def finish_window(win, client):
+    selector = "address:" + client["address"]
     if win.get("fullscreen"):
         dispatch("window.fullscreen", {"window": selector, "mode": "fullscreen" if win["fullscreen"] == 2 else "maximized", "action": "set"})
     if win.get("pinned") and not client.get("pinned"):
         dispatch("window.pin", {"window": selector})
+
+
+def tile_rect(win):
+    if win.get("floating"):
+        return None
+    if win.get("tile"):
+        return win["tile"]
+    if win.get("fullscreen"):
+        return None
+    return [*win.get("at", [0, 0]), *win.get("size", [0, 0])]
+
+
+def split_tree(tiles, tolerance=2):
+    """Recover a dwindle split tree from (x, y, w, h, address) tiles, or None."""
+    if len(tiles) == 1:
+        return tiles[0][4]
+    for axis in (0, 1):
+        start = min(t[axis] for t in tiles)
+        end = max(t[axis] + t[axis + 2] for t in tiles)
+        for cut in sorted({t[axis] for t in tiles if t[axis] > start + tolerance}):
+            first = [t for t in tiles if t[axis] + t[axis + 2] <= cut + tolerance]
+            second = [t for t in tiles if t[axis] + t[axis + 2] > cut + tolerance]
+            if not first or any(t[axis] < cut - tolerance for t in second):
+                continue
+            a, b = split_tree(first, tolerance), split_tree(second, tolerance)
+            if a is None or b is None:
+                return None
+            line = (max(t[axis] + t[axis + 2] for t in first) + min(t[axis] for t in second)) / 2
+            # Dwindle ratios span 0-2, where 1 is an even split.
+            ratio = min(1.9, max(0.1, 2 * (line - start) / (end - start)))
+            return {"axis": axis, "ratio": round(ratio, 3), "first": a, "second": b}
+    return None
+
+
+def first_leaf(node):
+    while isinstance(node, dict):
+        node = node["first"]
+    return node
+
+
+def leaves(node):
+    if not isinstance(node, dict):
+        return [node]
+    return leaves(node["first"]) + leaves(node["second"])
+
+
+def default_split_ratio():
+    option = get_hyprctl_json("getoption dwindle:default_split_ratio") or {}
+    return float(option.get("float", 1.0))
+
+
+def arrange_tiles(workspace, tree, default_ratio=1.0):
+    """Reinsert tiles so each split happens from the right window and direction."""
+    held = leaves(tree)
+
+    def insert(address):
+        dispatch("window.move", {"window": "address:" + address, "workspace": workspace, "follow": False})
+        held.remove(address)
+
+    def grow(node):
+        if not isinstance(node, dict):
+            return
+        anchor, new = first_leaf(node["first"]), first_leaf(node["second"])
+        dispatch("focus", {"window": "address:" + anchor})
+        dispatch("layout", "preselect " + ("r" if node["axis"] == 0 else "d"))
+        insert(new)
+        # Hyprland 0.57 only accepts relative ratios; a new split starts at the default.
+        delta = node["ratio"] - default_ratio
+        if abs(delta) >= 0.005:
+            dispatch("focus", {"window": "address:" + new})
+            dispatch("layout", f"splitratio {delta:+.3f}")
+        grow(node["first"])
+        grow(node["second"])
+
+    try:
+        for address in list(held):
+            dispatch("window.move", {"window": "address:" + address, "workspace": "special:voluta-restore", "follow": False})
+        insert(first_leaf(tree))
+        grow(tree)
+    finally:
+        for address in list(held):
+            try:
+                insert(address)
+            except (RuntimeError, subprocess.TimeoutExpired):
+                pass
+
+
+def restore_layout(pairs):
+    workspaces = {}
+    for win, client in pairs:
+        rect = tile_rect(win)
+        if not win.get("floating"):
+            workspaces.setdefault(workspace_selector(win), []).append((rect, client["address"]))
+    arranged = False
+    default_ratio = None
+    for workspace, tiles in workspaces.items():
+        if len(tiles) < 2 or any(rect is None for rect, _ in tiles):
+            continue
+        tree = split_tree([(*rect, address) for rect, address in tiles])
+        if tree is None:
+            print(f"[SessionManager] Kept launch order on workspace {workspace}: saved tiles do not form a split tree.", file=sys.stderr)
+            continue
+        if default_ratio is None:
+            default_ratio = default_split_ratio()
+        try:
+            arrange_tiles(workspace, tree, default_ratio)
+            arranged = True
+        except (RuntimeError, subprocess.TimeoutExpired) as error:
+            print(f"[SessionManager] Layout restore failed on workspace {workspace}: {error}", file=sys.stderr)
+    return arranged
+
+
+def restore_focus(pairs):
+    """Show each monitor's most recent window, ending on the focused one."""
+    latest = {}
+    for win, client in pairs:
+        key = win.get("monitor_name")
+        rank = win.get("focus_history_id", 0)
+        if rank >= 0 and (key not in latest or rank < latest[key][0]):
+            latest[key] = (rank, client["address"])
+    for _, address in sorted(latest.values(), reverse=True):
+        dispatch("focus", {"window": "address:" + address})
 
 
 def restore_session(verbose=False):
@@ -461,17 +596,21 @@ def _restore_session(verbose=False):
     if clients is None:
         raise RuntimeError("Hyprland is not ready")
     _, missing = match_windows(windows, clients)
-    browser_commands = set()
+    native_commands = set()
     for win in missing:
         command = win.get("command")
         if not command:
             continue
-        if is_browser(win):
-            if any(b in window_class(win) for b in ("brave", "chrome", "chromium")) and "--restore-last-session" not in command:
-                command += " --restore-last-session"
-            if command in browser_commands:
+        editor = editor_binary(window_class(win))
+        if editor:
+            # Older snapshots used --new-window, which skips the editor's own restore.
+            command = editor
+        if is_browser(win) and any(b in window_class(win) for b in ("brave", "chrome", "chromium")) and "--restore-last-session" not in command:
+            command += " --restore-last-session"
+        if editor or is_browser(win):
+            if command in native_commands:
                 continue
-            browser_commands.add(command)
+            native_commands.add(command)
         try:
             launch(command, workspace_selector(win))
         except (RuntimeError, subprocess.TimeoutExpired) as error:
@@ -505,12 +644,25 @@ def _restore_session(verbose=False):
         time.sleep(0.5)
     monitors = {m["name"] for m in (get_hyprctl_json("monitors") or [])}
     failures = len(missing)
+    placed = []
     for win, client in pairs:
         try:
             place_window(win, client, monitors)
+            placed.append((win, client))
         except (RuntimeError, subprocess.TimeoutExpired) as error:
             failures += 1
             print(f"[SessionManager] Placement failed: {error}", file=sys.stderr)
+    arranged = restore_layout(placed)
+    for win, client in placed:
+        try:
+            finish_window(win, client)
+        except (RuntimeError, subprocess.TimeoutExpired) as error:
+            print(f"[SessionManager] Fullscreen or pin failed: {error}", file=sys.stderr)
+    if arranged:
+        try:
+            restore_focus(placed)
+        except (RuntimeError, subprocess.TimeoutExpired) as error:
+            print(f"[SessionManager] Focus restore failed: {error}", file=sys.stderr)
     SHUTDOWN_FILE.unlink(missing_ok=True)
     print(f"[SessionManager] Restored {len(windows) - failures}/{len(windows)} windows.", flush=True)
     return failures == 0
