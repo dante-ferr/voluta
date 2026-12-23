@@ -59,13 +59,16 @@ def validate_appearance(appearance):
     if not isinstance(appearance, dict):
         raise ValueError("appearance must be an object")
     background = appearance.get("background", {})
-    if not isinstance(background, dict) or set(background) - {"source", "darken"}:
-        raise ValueError("appearance.background accepts source and darken")
+    if not isinstance(background, dict) or set(background) - {"source", "darken", "max_lightness"}:
+        raise ValueError("appearance.background accepts source, darken, and max_lightness")
     if "source" in background and background["source"] not in ("background", *(f"color{i}" for i in range(16))):
         raise ValueError("background source must be background or color0..color15")
     amount = background.get("darken", 0.5)
     if type(amount) not in (int, float) or not math.isfinite(amount) or not 0 <= amount <= 1:
         raise ValueError("background darken must be a number between 0 and 1")
+    cap = background.get("max_lightness", 0.06)
+    if type(cap) not in (int, float) or isinstance(cap, bool) or not math.isfinite(cap) or not 0 <= cap <= 1:
+        raise ValueError("background max_lightness must be a number between 0 and 1")
     validate_design(appearance)
 
 

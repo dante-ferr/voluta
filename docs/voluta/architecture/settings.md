@@ -53,6 +53,7 @@ kb_layout = "us,br"
 
 [appearance.background]
 darken = 0.5
+max_lightness = 0.06
 ```
 
 The compositor loader validates complete helper output rather than relying on

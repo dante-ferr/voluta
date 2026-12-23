@@ -37,7 +37,8 @@
   "appearance": {
     "background": {
       "source": "color0",
-      "darken": 0.5
+      "darken": 0.5,
+      "max_lightness": 0.06
     },
     "typography": {
       "ui": {

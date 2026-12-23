@@ -6,7 +6,7 @@ shared design tokens under `appearance.typography`, `appearance.shape`,
 `appearance.density`, and `appearance.glass` (see
 [Shared appearance](../docs/voluta/integrations/theme.md)).
 preference, also used by Brave and the other palette consumers. The default
-preserves its existing 35% darkening. See
+is half-brightness `color0` with HLS lightness capped at `0.06`. See
 [Shared appearance](../docs/voluta/integrations/theme.md) for overrides and exports.
 
 The repo owns the visual keys in `../dolphinrc`, the global view defaults in

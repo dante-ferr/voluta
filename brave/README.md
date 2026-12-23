@@ -22,8 +22,9 @@ GTK 3 and GTK 4, including dark variants, are generated. Native Wayland uses
 GSettings/the settings portal; XWayland uses xsettingsd.
 
 The toolbar and vertical sidebar use the same shared background RGB as Dolphin.
-Voluta's `appearance.background` setting selects the palette token and darkening;
-the default is half-brightness `color0`. Both generators use one resolver.
+Voluta's `appearance.background` setting selects the palette token, darkening,
+and the lightness cap. The default is half-brightness `color0`, then HLS
+lightness at most `0.06`. Both generators use one resolver.
 See [Shared background](../docs/voluta/integrations/theme.md) for overrides.
 Inputs use subtly raised surfaces. Brave stays opaque. Text,
 borders, hover and selection colors follow the same Wallust palette. Selected

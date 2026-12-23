@@ -179,9 +179,12 @@ def contrast(a: tuple[int, ...], b: tuple[int, ...]) -> float:
 
 
 def dolphin_background(value: str) -> str:
+    sys.path.insert(0, str(ROOT / "voluta"))
+    from theme import preferred_background
+
     color = tuple(int(value.lstrip("#")[i : i + 2], 16) for i in (0, 2, 4))
-    darkened = tuple(round(channel * 0.5) for channel in color)
-    return "#" + "".join(f"{channel:02x}" for channel in darkened)
+    resolved = preferred_background({"0": color, "bg": color})
+    return "#" + "".join(f"{channel:02x}" for channel in resolved)
 
 
 def verify_colors(home: Path, expected_bg: str, label: str) -> None:
